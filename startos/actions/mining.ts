@@ -1,7 +1,10 @@
-import { NodeConfig } from '../fileModels/rbitcoin.conf'
+import {
+  NodeConfig,
+  listenAddresses,
+  nodeConfig,
+} from '../fileModels/rbitcoin.conf'
 import { sdk } from '../sdk'
 import { i18n } from '../i18n'
-import { nodeConfig } from '../fileModels/rbitcoin.conf'
 import { feeToInput, feeFromSatVb, validateConfig } from '../utils'
 
 const { InputSpec, Value, Variants } = sdk
@@ -75,7 +78,7 @@ export const mining = sdk.Action.withInput(
         esplora_block_template: input.esplora_block_template,
         block_min_tx_fee: feeFromSatVb(input.block_min_tx_fee),
         sv2_tp_listen:
-          input.sv2.selection === 'enabled' ? '0.0.0.0:8442' : null,
+          input.sv2.selection === 'enabled' ? listenAddresses.sv2 : null,
         sv2_tp_authority_sec:
           input.sv2.selection === 'enabled'
             ? input.sv2.value.authority.trim()

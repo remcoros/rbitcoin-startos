@@ -1,4 +1,4 @@
-import { NodeConfig } from '../fileModels/rbitcoin.conf'
+import { NodeConfig, listenAddresses } from '../fileModels/rbitcoin.conf'
 import { sdk } from '../sdk'
 import { i18n } from '../i18n'
 import { nodeConfig } from '../fileModels/rbitcoin.conf'
@@ -60,9 +60,12 @@ export const apis = sdk.Action.withInput(
       if (!current) throw new Error(i18n('Configuration is not initialized.'))
       const next: NodeConfig = {
         ...current,
-        rpc_listen: input.rpc.selection === 'enabled' ? '0.0.0.0:8332' : null,
-        electrum_listen: input.electrum_listen ? '0.0.0.0:50001' : null,
-        esplora_listen: input.esplora_listen ? '0.0.0.0:3000' : null,
+        rpc_listen:
+          input.rpc.selection === 'enabled' ? listenAddresses.rpc : null,
+        electrum_listen: input.electrum_listen
+          ? listenAddresses.electrum
+          : null,
+        esplora_listen: input.esplora_listen ? listenAddresses.esplora : null,
         rest: input.rpc.selection === 'enabled' && input.rpc.value.rest,
         metrics: input.metrics,
       }

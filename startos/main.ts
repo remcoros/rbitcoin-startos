@@ -21,6 +21,7 @@ import {
   runtimeConfig,
   validateConfig,
   healthReportingEffects,
+  testnet5Genesis,
 } from './utils'
 
 export const main = sdk.setupMain(async ({ effects }) => {
@@ -415,7 +416,24 @@ export const main = sdk.setupMain(async ({ effects }) => {
             )
             if (response.ok) {
               waitingSince = null
-              return { result: 'success' }
+              const { stdout } = await sub.execFail(
+                [
+                  'rbitcoin-cli',
+                  '--rpc-socket',
+                  '/data/datadir/rpc.sock',
+                  'getblockhash',
+                  '0',
+                ],
+                { timeout: 5000 },
+              )
+              if (stdout.toString().trim() === testnet5Genesis)
+                return { result: 'success' }
+              return {
+                result: 'failure',
+                message: i18n(
+                  'The node is on the wrong chain. Check the Testnet5 data and logs.',
+                ),
+              }
             }
             if (response.status === 503) {
               const body = await response.text()

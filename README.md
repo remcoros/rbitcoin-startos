@@ -2,7 +2,7 @@
   <img src="icon.png" alt="rbitcoin Logo" width="21%" />
 </p>
 
-# rbitcoin on StartOS
+# rbitcoin Testnet5 on StartOS
 
 > Everything not listed in this document should behave the same as upstream
 > rbitcoin. If a feature, setting, or behavior is not mentioned here, the upstream
@@ -25,6 +25,8 @@ optional client APIs, indexes, and mining templates.
 - [Health Checks](#health-checks)
 - [Backups and Restore](#backups-and-restore)
 - [Limitations and Differences](#limitations-and-differences)
+- [Releases](#releases)
+- [Manual validation](#manual-validation)
 - [Quick Reference for AI Consumers](#quick-reference-for-ai-consumers)
 
 ## Image and Container Runtime
@@ -34,7 +36,7 @@ Alpine base that supplies GNU `find`, e2fsprogs `chattr`, and `socat`.
 The entrypoint runs with UID/GID `10001:10001` and working directory `/data`
 on x86_64 and aarch64.
 
-The single subcontainer is named `rbitcoin`; its daemon is `node`. Before every node
+The node runs in the `rbitcoin` subcontainer as daemon `node`. Before every node
 start, the `nocow` oneshot runs as root and applies `chattr +C` to directories on the
 main data volume. It leaves regular files, symlinks, and special files alone. The node
 waits for this step to succeed, then runs as the upstream image user. The package
@@ -71,7 +73,10 @@ pruned, and `0` otherwise. Settings changes update the flag even while the node
 is stopped. A pruned store keeps the flag set until a scheduled resync removes
 it, even if pruning is turned off in the settings before resync starts.
 
-The node always uses mainnet and `/data/datadir`.
+The node always uses BIP95 Testnet5 and `/data/datadir`. The service ID
+`rbitcoin-testnet5` gives it separate volumes and credentials from the
+mainnet node. The Testnet5 genesis hash is
+`00000000000008c1637e7d3252dc1c333d4546fd6fff6a474b200d674a91d497`.
 
 Directories on the main data volume receive the Btrfs no-copy-on-write attribute so
 new files inherit it. This does not rewrite existing CoW extents or convert an
@@ -92,7 +97,7 @@ omits unset optional settings and rejects embedded line breaks. Loose schemas re
 unknown fields; most known invalid fields fall back to their declared defaults, including
 unrecognized Boolean tokens and nondecimal numeric text. Invalid automatic-network selections are rejected rather than expanded to unrestricted networking. Unknown and retired fields
 remain in private package configuration but are excluded from the generated runtime
-configuration. Mainnet is enforced in both the runtime config and command line. Managed
+configuration. Testnet5 is enforced in both the runtime config and command line. Managed
 listener choices are restricted to the package's fixed ports. Hand edits to modeled
 settings are supported only within those types and constraints. Actions validate
 cross-field conflicts and peer permission syntax before writing. The mempool budget
@@ -127,12 +132,12 @@ stops answering its handshake; the package does not patch that behavior.
 
 The package exports interfaces only while their corresponding listeners are enabled.
 It always exports the health interface. Bind addresses and internal ports are fixed;
-preferred external P2P/RPC ports are 8333 and 8332. StartOS forwards P2P traffic
-to the direct IPv4 and IPv6 listener at `[::]:8333`. On the same `peer` host,
-port 8335 is bound without an exported interface and is reachable by services
+preferred external P2P/RPC ports are 18353 and 18352. StartOS forwards P2P traffic
+to the direct IPv4 and IPv6 listener at `[::]:18353`. On the same `peer` host,
+port 18355 is bound without an exported interface and is reachable by services
 on the StartOS bridge. Init registers that port with Tor as the target for onions
 attached to the P2P interface. The `onion-relay` daemon uses `socat` to forward
-those connections to the marked listener at `127.0.0.1:8334=onion`. Both listeners
+those connections to the marked listener at `127.0.0.1:18354=onion`. Both listeners
 and the relay require incoming connections to be enabled and a positive inbound
 limit. The relay follows node readiness and checks both listening ports. It runs
 in its own process namespace so stopping it closes established forwards. It
@@ -141,20 +146,20 @@ handshakes and gives each backend connection attempt five seconds.
 
 The package repeats the target registration when Tor is installed or updated and
 clears it on uninstall. Tor can forward onions to the ordinary peer listener on
-8333 before registration succeeds. Tor also uses that listener when the relay
+18353 before registration succeeds. Tor also uses that listener when the relay
 binding is missing or disabled and the P2P binding is still enabled and exported.
 Registration keeps the onion hostnames and uses the P2P binding's preferred
-external port, 8333. A historical mapping on another external port can move to
-8333.
+external port, 18353. A historical mapping on another external port can move to
+18353.
 
 | Interface ID | Type | Internal port | Transport and availability |
 | --- | --- | --- | --- |
-| `peer` | p2p | 8333 | Raw Bitcoin P2P; enabled when listening is on and inbound slots are nonzero |
-| `rpc` | api | 8332 | HTTP JSON-RPC with Basic/Bearer authentication and a StartOS TLS binding; initially disabled |
-| `electrum` | api | 50001 | Raw TCP plus StartOS TLS, preferring external 50002 for TLS; initially disabled |
-| `esplora` | api | 3000 | Unauthenticated HTTP REST plus StartOS TLS; initially disabled |
-| `health` | api | 9332 | Unauthenticated `/healthz`, `/readyz`, `/progress`, and optional `/metrics`; HTTP plus StartOS TLS |
-| `sv2` | api | 8442 | Stratum v2 Noise protocol; initially disabled |
+| `peer` | p2p | 18353 | Raw Bitcoin P2P; enabled when listening is on and inbound slots are nonzero |
+| `rpc` | api | 18352 | HTTP JSON-RPC with Basic/Bearer authentication and a StartOS TLS binding; initially disabled |
+| `electrum` | api | 50005 | Raw TCP plus StartOS TLS, preferring external 50006 for TLS; initially disabled |
+| `esplora` | api | 3005 | Unauthenticated HTTP REST plus StartOS TLS; initially disabled |
+| `health` | api | 9335 | Unauthenticated `/healthz`, `/readyz`, `/progress`, and optional `/metrics`; HTTP plus StartOS TLS |
+| `sv2` | api | 18445 | Stratum v2 Noise protocol; initially disabled |
 
 Peer permission grants use IP addresses or CIDR ranges. Supported names are
 `bloomfilter`/`bloom`, `noban`, `forcerelay`, `mempool`, `download`, `all`, `relay`,
@@ -172,25 +177,51 @@ The runtime config passes enabled plaintext public IPv4, IPv6, and Tor
 endpoints with their actual ports as `external_ip`. Changes to that list
 restart rbitcoin. Eligible direct peers receive a public IP announcement, and
 eligible peers reaching the marked listener receive only an onion announcement.
-Any service connecting to bridge port 8335 takes the same path and reaches
+Any service connecting to bridge port 18355 takes the same path and reaches
 rbitcoin with a loopback source. `getpeerinfo` reports that TCP source as `ipv4`
-and shows `127.0.0.1:8334` in `addrbind`.
+and shows `127.0.0.1:18354` in `addrbind`.
 
 Standard routing uses direct IP connections and the Tor service for onion peers.
 Through Tor sets the general SOCKS proxy as well, preserving SOCKS credential
 randomization and routing hostname resolution through the proxy. It disables I2P;
-CJDNS is never enabled. Custom proxies, SAM endpoints, seeds, and peer-based
-address discovery are not part of the runtime configuration. Manual local peers
+Testnet5 has no upstream seeds. The package starts with two public Testnet5
+peers, `lapis.erisian.com.au:18353` and `tn5.21m.dev:18353`. Operators can
+replace them under **Advanced Peer Settings**. Keep at least one Testnet5 peer
+configured. [Published peer list](https://github.com/p2poolv2/p2poolv2/blob/main/docs/testnet5.md)
+
+Manual local peers
 are rejected in Through Tor mode. Incoming interfaces remain separately managed.
 This controls the supported package configuration, not every administrative RPC:
 upstream manual RPC dial paths can bypass network selection, and its CJDNS dialer
 can connect directly. No OS-level traffic confinement is claimed.
 
 
+### Provider contract for rbitcoin Space
+
+Use a running dependency on `rbitcoin-testnet5` with health IDs `rpc`,
+`electrum`, and `esplora`. Resolve each binding with
+`sdk.host.getBridgeAddress(effects, { packageId, hostId, internalPort, ssl: false }).const()`.
+The interface ID is also its host ID. The address contains the port assigned by
+StartOS.
+
+Use `public/.cookie` for new dependents, with the read-only mount and UID
+assignment described above. Existing dependents can keep mounting `main`
+read-only to read `datadir/rpc.cookie`. Both files contain the HTTP Basic
+credential `rbitcoin:<password>`. The separate `main/datadir/rpc.token` holds
+the Bearer token. Electrum and Esplora require no credentials.
+
+The `apis` action accepts the same partial input as the mainnet package:
+`{ rpc: { selection: 'enabled' }, electrum_listen: true, esplora_listen: true }`.
+The `indexes` action accepts `{ sh_index: true }`. New dependents can request all
+four settings in one `autoconfig` task using
+`{ rpc: true, electrum: true, esplora: true, sh_index: true }`. TCP RPC, Electrum, Esplora,
+and address history start disabled. Enable the APIs and generate RPC credentials
+before connecting the explorer.
+
 ## Installation and First-Run Flow
 
-Init seeds upstream defaults and private package state. This package supports
-mainnet only; optional APIs, indexes, pruning, and metrics start disabled.
+Init writes the node settings and seeds the Testnet5 peer list. Optional APIs,
+indexes, pruning, and metrics start disabled.
 
 Before the first start, configure pruning and indexes. Enabling
 TCP RPC without credentials raises a critical credential task. Its action generates
@@ -212,7 +243,7 @@ substantial work.
 | `indexes` | Address history, compact block filters, then Silent Payment tweaks with a conditional output threshold. With pruning, upstream refuses to enable tweaks if the index does not cover the data already pruned. Disabling tweaks while pruning may prevent re-enabling them later. Each index uses additional storage and may backfill after synchronization. |
 | `storage` | Witness pruning, a conditional cache-size threshold in MiB (encoded input-record bytes, excluding memory overhead), HDD scheduling, and the disk I/O backend. Automatic I/O leaves `RBITCOIN_IO` unset. Pruning and cache fields include help descriptions. Pruning warns before selection; its Disabled option is unavailable after a prune marker exists. With tweaks enabled, upstream refuses pruning if the index does not cover the blocks that would be removed. |
 | `peers` | Peer Settings for outgoing routing, I2P, and incoming P2P. |
-| `peers-advanced` | Automatic peer networks, manual sync/follow peers, and separate incoming/outgoing connection limits. Empty network and manual-peer selections use automatic discovery over available networks. A manual list disables normal automatic discovery, but saved peers may still be used by fast IBD. |
+| `peers-advanced` | Automatic peer networks, manual sync/follow peers, and separate incoming/outgoing connection limits. At least one manual Testnet5 peer is required. Saved peers may also be used during initial sync. |
 | `mempool` | Weight budget, expiry, persistence, blocks-only mode, and minimum relay fee. The UI uses MWU, hours, and sat/vB; the relay fee defaults to 0.1 sat/vB. Configuration retains upstream units. |
 | `permissions` | IP/CIDR permission grants for specific peers. An empty list means no grants. |
 | `apis` | Optional RPC, Electrum, Esplora, and metrics. Core REST appears only under enabled RPC. Enabling an API adds its interface; disabling it removes it. |
@@ -271,32 +302,32 @@ use the health listener, which upstream starts before opening the store.
   responding or reports unhealthy; inspect the service logs.
 - `peers`: stays visible during initial sync and normal operation. During IBD it
   reads the current node's INFO progress log: a positive count reports outgoing
-  sync peers, zero reports that it is connecting, and a missing or 30-second-old
-  sample reports unavailable telemetry while waiting. The latest count is the IBD coordinator's
+  sync peers, a reported zero points to Manual peers after startup grace, and
+  a missing or 30-second-old sample reports unavailable telemetry while waiting. The latest count is the IBD coordinator's
   sampled alive-slot count; a stuck coordinator can leave that count stale even
   while the status thread keeps logging. Observations reset on every node process
   start, and captured stderr is forwarded unchanged. With log level warn, error,
   or off, this reporting check is disabled during IBD with an explanation; P2P
   networking remains enabled. After IBD it uses the private RPC socket for actual
-  incoming/outgoing counts. During the indexing transition and while the node
-  reports initial block download, zero outgoing peers remains a waiting state.
-  After startup and IBD, zero reports a connection failure. Like Bitcoin, it has a five-minute startup grace:
+  incoming/outgoing counts. During the indexing transition, zero outgoing peers
+  remains a waiting state. The startup grace period is five minutes.
   positive counts pass immediately, while failures show Starting during grace.
   It polls every 30 seconds normally and every five seconds when starting or
   failing. Missing required Tor and unavailable optional I2P receive explanations.
 - `peer-routing`: an internal, hidden startup gate for I2P-only configurations
   without a usable router. The visible Peers check explains the wait.
-- `synchronization`: checks `/readyz` and is displayed as **Readiness**. HTTP success
-  reports client readiness without a redundant success message. HTTP 503 reports
-  loading with a translated reason for opening, starting, syncing, indexing, stopping,
-  a stale tip, block/index lag, or busy probes. Unknown reasons use **Not ready**.
-  Busy, stale-tip, or unknown readiness reasons persisting for five minutes report failure with a peer/log recovery hint. A changed reason resets that grace period. Other HTTP failures or connection errors report failure.
+- `synchronization` appears as **Readiness**. After `/readyz` succeeds, the check
+  verifies block 0 over the Unix RPC socket. It fails if the genesis is unavailable
+  or wrong. During sync and indexing it reports progress when available. The
+  package sets the upstream tip-age threshold to seven days for Testnet5. This
+  affects initial download and readiness. Once upstream reports a stale tip, the
+  check asks the operator to verify peers and recent blocks.
 
 Enabled JSON-RPC, Core REST, Electrum, Esplora, metrics, and Stratum v2 each
 have a separate check; disabled interfaces have no check. These checks run first
 after 30 seconds, then every 30 seconds while starting, waiting, or failing and
-every 60 seconds while healthy. The first five use
-API requests. Stratum checks only that its TCP listener accepts connections;
+every 60 seconds while healthy. JSON-RPC also checks that `getblockchaininfo.chain`
+is `testnet5`. Stratum checks only that its TCP listener accepts connections;
 it does not verify a Noise handshake or template delivery. The readiness check
 shows upstream rebuild stages and percentages when available. A responsive API
 can be available before the node is fully synchronized. An unavailable API reports
@@ -333,8 +364,9 @@ the unbacked-up `public` volume.
 ## Limitations and Differences
 
 The wrapper preserves upstream defaults except for fixed StartOS data paths, bind
-addresses, mainnet-only operation, an always-on health listener, a no-copy-on-write
-data volume, and the shutdown allowance. Changing an optional setting is an explicit
+addresses, fixed Testnet5 operation, explicit bootstrap peers, the Testnet5
+tip-age threshold, an always-on health listener, a no-copy-on-write data volume,
+and the shutdown allowance. Changing an optional setting is an explicit
 operator choice.
 
 - Optional APIs and indexes are initially disabled. There is no graphical wallet or
@@ -350,11 +382,40 @@ operator choice.
   sticky rebuild environment flags are not exposed as actions. They are deployment
   plumbing or development tools rather than normal node configuration. Native RPC
   cookie permission widening is unnecessary because the package owns the credentials.
-- Bitcoin network selection (mainnet is fixed), consensus overrides, unstable environment tuning, protocol
+- Bitcoin network selection (Testnet5 is fixed), consensus overrides, unstable environment tuning, protocol
   timing, broad peer trust, and custom AS-map paths are not exposed. These use the
   pinned upstream defaults. API disk-read concurrency offers Automatic (stored as 0) or a positive custom count. Automatic uses one read on HDD, otherwise CPU count minus one, with a minimum of one. The RPC form shows the effective count: upstream’s 0 alias is displayed as 16.
 - A successful package build does not establish runtime, IBD, client, restart, or backup
   compatibility on a StartOS server.
+
+## Releases
+
+Push the `testnet5` branch before tagging a release. Tag the release commit on
+that branch with a signed tag ending in `-testnet5`, such as
+`v0.10.0_0-testnet5` for package version `0.10.0:0`. The GitHub Release workflow
+verifies that the tagged commit is on `origin/testnet5` and builds from the tag.
+
+## Manual validation
+
+Use these checks on an authorized StartOS host after the local package review.
+
+1. Inspect the package for the `rbitcoin-testnet5` ID and the intended CPU
+   architecture. Run it beside the mainnet service and verify that each has its
+   own volumes and assigned interface addresses.
+2. Start with the default Testnet5 peers. Check that **Peers** reports a
+   connection, **Readiness** tracks sync, and the node reaches readiness.
+   Verify that loss of peer connectivity is visible in **Peers**.
+3. Enable JSON-RPC, Electrum, Esplora, and the address-history index, then
+   generate RPC credentials. Use the sibling explorer's bridge addresses and
+   mounted cookie. Check `getblockchaininfo.chain` for `testnet5`. Compare
+   `getblockhash 0`, Electrum `server.features.genesis_hash`, and Esplora
+   `GET /block-height/0` with the BIP95 genesis above.
+4. Restart the service and check that the chain, indexes, and RPC credentials
+   persist. Rotate the credentials and verify the dependent reconnects with
+   the updated cookie. Check `public/.cookie` after the JSON-RPC health check
+   passes. Exercise the legacy mount if the explorer still uses it.
+5. If incoming Tor peers are enabled, check the onion address in **Interfaces
+   → P2P** and confirm an inbound connection reaches the marked listener.
 
 ## Quick Reference for AI Consumers
 
@@ -362,7 +423,7 @@ This summary identifies the package's administration surface. The source models 
 manifest remain the authority for defaults and image selection.
 
 ```yaml
-package_id: rbitcoin
+package_id: rbitcoin-testnet5
 image: rbitcoin
 architectures: [x86_64, aarch64]
 subcontainers: [rbitcoin]
@@ -379,12 +440,12 @@ dependencies:
   tor: conditional
   i2pd: conditional
 interfaces:
-  peer: { type: p2p, port: 8333 }
-  rpc: { type: api, port: 8332 }
-  electrum: { type: api, port: 50001 }
-  esplora: { type: api, port: 3000 }
-  health: { type: api, port: 9332 }
-  sv2: { type: api, port: 8442 }
+  peer: { type: p2p, port: 18353 }
+  rpc: { type: api, port: 18352 }
+  electrum: { type: api, port: 50005 }
+  esplora: { type: api, port: 3005 }
+  health: { type: api, port: 9335 }
+  sv2: { type: api, port: 18445 }
 actions:
   - autoconfig # hidden; used by dependency tasks
   - set-rpc-credentials

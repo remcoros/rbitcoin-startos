@@ -3,13 +3,30 @@ name: Release
 on:
   push:
     tags:
-      - 'v*.*'
-      - '!v*.*-testnet5'
+      - 'v*.*-testnet5'
 
 jobs:
+  verify-release-target:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - name: Verify the tag points to the testnet5 release line
+        run: |
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/testnet5; then
+            echo '::error::Testnet5 release tags must point to a commit on origin/testnet5.'
+            exit 1
+          fi
+
   release:
+    needs: verify-release-target
     uses: Start9Labs/start-technologies/.github/workflows/release.yml@master
     with:
+      TAG: ${{ github.ref_name }}
       RELEASE_REGISTRY: ${{ vars.RELEASE_REGISTRY }}
       S3_S9PKS_BASE_URL: ${{ vars.S3_S9PKS_BASE_URL }}
     secrets:

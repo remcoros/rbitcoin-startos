@@ -3,8 +3,32 @@ import { sdk } from '../sdk'
 
 const singleLine = z.string().refine((s) => !/[\r\n\0]/.test(s))
 
+export const nodeNetwork = 'testnet5'
+export const bootstrapPeers = [
+  'lapis.erisian.com.au:18353',
+  'tn5.21m.dev:18353',
+]
+
+export const ports = {
+  peer: 18353,
+  peerOnion: 18354,
+  peerOnionRelay: 18355,
+  rpc: 18352,
+  electrum: 50005,
+  esplora: 3005,
+  health: 9335,
+  sv2: 18445,
+} as const
+
+export const listenAddresses = {
+  rpc: `[::]:${ports.rpc}` as const,
+  electrum: `[::]:${ports.electrum}` as const,
+  esplora: `[::]:${ports.esplora}` as const,
+  sv2: `[::]:${ports.sv2}` as const,
+}
+
 export const configShape = z.looseObject({
-  network: z.literal('mainnet').catch('mainnet'),
+  network: z.literal(nodeNetwork).catch(nodeNetwork),
   sh_index: z.boolean().catch(false),
   block_filter_index: z.boolean().catch(false),
   sp_tweaks: z.boolean().catch(false),
@@ -19,7 +43,7 @@ export const configShape = z.looseObject({
   datadir_hdd: z.boolean().catch(false),
   max_outbound: z.number().int().min(1).max(4294967295).catch(16),
   max_inbound: z.number().int().min(0).max(4294967295).catch(200),
-  connect: z.array(singleLine).catch([]),
+  connect: z.array(singleLine).catch(() => [...bootstrapPeers]),
   only_net: z.array(z.enum(['ipv4', 'ipv6', 'onion', 'i2p'])).default([]),
   mempool_size_mb: z.number().int().min(1).max(4294967295).catch(300),
   mempool_expiry: z.number().int().min(1).max(4294967295).catch(336),
@@ -27,9 +51,9 @@ export const configShape = z.looseObject({
   blocks_only: z.boolean().catch(false),
   min_relay_tx_fee: singleLine.min(1).catch('0.00000100'),
   net_permission: z.array(singleLine).catch([]),
-  rpc_listen: z.literal('0.0.0.0:8332').nullable().catch(null),
-  electrum_listen: z.literal('0.0.0.0:50001').nullable().catch(null),
-  esplora_listen: z.literal('0.0.0.0:3000').nullable().catch(null),
+  rpc_listen: z.literal(listenAddresses.rpc).nullable().catch(null),
+  electrum_listen: z.literal(listenAddresses.electrum).nullable().catch(null),
+  esplora_listen: z.literal(listenAddresses.esplora).nullable().catch(null),
   rest: z.boolean().catch(false),
   metrics: z.boolean().catch(false),
   rpc_work_queue: z.number().int().min(0).max(4294967295).catch(16),
@@ -40,7 +64,7 @@ export const configShape = z.looseObject({
   store_read_budget: z.number().int().min(0).max(4294967295).catch(0),
   esplora_block_template: z.boolean().catch(false),
   block_min_tx_fee: singleLine.min(1).catch('0.00000001'),
-  sv2_tp_listen: z.literal('0.0.0.0:8442').nullable().catch(null),
+  sv2_tp_listen: z.literal(listenAddresses.sv2).nullable().catch(null),
   sv2_tp_authority_sec: singleLine.nullable().catch(null),
   log_level: z
     .enum(['error', 'warn', 'info', 'debug', 'trace', 'off'])
@@ -114,7 +138,7 @@ export function parseConfig(raw: string): unknown {
 }
 
 export function serializeConfig(values: NodeConfig): string {
-  const lines: string[] = ['network=mainnet']
+  const lines: string[] = [`network=${nodeNetwork}`]
   for (const [key, value] of Object.entries(values)) {
     if (key === 'network') continue
     if (!/^[a-z][a-z0-9_]*$/.test(key)) throw new Error('Invalid config key')

@@ -2,8 +2,8 @@ import { setupManifest } from '@start9labs/start-sdk'
 import { long, short } from './i18n'
 
 export const manifest = setupManifest({
-  id: 'rbitcoin',
-  title: 'rbitcoin',
+  id: 'rbitcoin-testnet5',
+  title: 'rbitcoin Testnet5',
   license: 'MIT',
   packageRepo: 'https://github.com/remcoros/rbitcoin-startos',
   upstreamRepo: 'https://github.com/rbitcoin-org/rbitcoin',

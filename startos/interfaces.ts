@@ -15,7 +15,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
     {
       id: 'peer',
       name: i18n('P2P'),
-      description: i18n('Incoming Bitcoin peer connections.'),
+      description: i18n('Incoming Bitcoin Testnet5 peer connections.'),
       enabled: !!incoming && config.max_inbound > 0,
       port: ports.peer,
       external: ports.peer,
@@ -122,7 +122,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
             protocol: null,
             preferredExternalPort: item.external,
             addSsl: item.tls
-              ? { alpn: null, preferredExternalPort: 50002 }
+              ? { alpn: null, preferredExternalPort: 50006 }
               : null,
             secure: { ssl: false },
           },

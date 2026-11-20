@@ -1,13 +1,14 @@
-# rbitcoin
+# rbitcoin Testnet5
 
 ## What you get on StartOS
 
-This package runs on mainnet with optional JSON-RPC, Electrum, Esplora, and Stratum v2 interfaces.
+This service syncs Bitcoin Testnet5 with optional JSON-RPC, Electrum, Esplora, and Stratum v2 interfaces.
 APIs, indexes, pruning, and metrics start disabled. There is no web frontend.
 
 ## Getting set up
 
-Mainnet needs substantial disk space and an initial sync.
+Use clients that support Bitcoin Testnet5. Wallets may use the same `tb1` address
+prefix on other test networks, so check the network selected in your wallet.
 
 1. Choose your pruning policy in **Storage and pruning** before syncing.
 2. Choose your **Indexes**. Wallet history in Electrum and Esplora needs the address
@@ -16,7 +17,8 @@ Mainnet needs substantial disk space and an initial sync.
 3. Enable interfaces in **Client APIs**. For RPC, run **Generate RPC credentials**
    and save the password or Bearer token for your clients.
 4. Start the node. Wait for the **Readiness** health check to pass before connecting
-   clients.
+   clients. If **Peers** stays disconnected, update **Manual peers** in **Advanced
+   Peer Settings**.
 
 Other StartOS services may ask you to enable APIs or address history, or to keep
 pruning off when they need the full chain.
@@ -68,18 +70,14 @@ Use **Peer Settings** to choose how rbitcoin connects:
   Under **Interfaces > P2P**, use **Add Onion Service** in the **Tor** section.
   Copy or remove the address from that same section.
 
-Use **Advanced Peer Settings** for automatic peer networks, connection limits,
-and **Manual peers**. A local node can improve initial sync. Include its port,
-for example `192.168.1.10:8333`, and use Standard routing. Leave the list empty to
-discover peers automatically. A manual list disables normal automatic discovery;
-previously known peers may still be used during initial sync. Automatic network
-selection does not restrict manually specified peers or incoming connections.
+The service starts with two public Testnet5 peers. In **Advanced Peer Settings**,
+keep at least one entry under **Manual peers**. Include the port, for example
+`192.168.1.10:18353`, and use Standard routing when connecting to a local node.
 
 The **Peers** health check stays visible while syncing. During initial sync it
 shows outgoing sync peers; afterward it shows incoming and outgoing counts. A
-positive outgoing count gets a green check. During startup and initial sync, it
-waits for connections or a peer count. Afterward, the check warns if outgoing
-connections are missing, with a five-minute startup grace period.
+positive outgoing count gets a green check. The check gives peers five minutes
+to connect after startup. If it reports no outgoing peers, review **Manual peers**.
 IBD peer reporting needs log level **info**, **debug**, or **trace**. Other levels
 disable that reporting until initial sync finishes; networking keeps running.
 A clock on an API check means that API is waiting for the node to finish starting
@@ -112,7 +110,7 @@ service again. The data is deleted and disk space reclaimed at the next start,
 before the new sync begins. Check the service logs for removal progress; deleting
 the old data can take time. If stopping cannot be confirmed, the reset may still
 run on the next start; check the service status and logs before starting. The
-initial sync can take days and requires substantial disk space.
+new sync downloads the Testnet5 chain again.
 
 Each enabled API has its own health check. The Stratum v2 check shows whether
 its port is listening; it does not check template delivery.

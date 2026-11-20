@@ -1,9 +1,11 @@
-# Updating rbitcoin
+# Updating rbitcoin Testnet5
 
 1. Check stable releases at <https://github.com/rbitcoin-org/rbitcoin/releases>.
-   Read the release's operator configuration, schema/upgrade notes, and compatibility
-   notes. Use the tagged release source, not the development branch, to audit flags
-   and defaults. Never automatically wipe or resync an incompatible data directory.
+   Check that the candidate includes BIP95 and the Testnet5 genesis listed in
+   `startos/utils.ts`. Read the operator configuration, schema and upgrade notes,
+   and compatibility notes at the image's exact source revision. If a nightly is
+   needed, use a dated tag and pin its multi-platform digest. Preserve the data
+   directory on an incompatible upgrade.
 2. Verify the release tag exists for `ghcr.io/rbitcoin-org/rbitcoin` with
    `docker manifest inspect`, check Linux amd64 and arm64, and resolve the multi-platform
    digest with `docker buildx imagetools inspect`. Verify image revision/version labels,
@@ -20,9 +22,7 @@
 5. Check the published SDK with `npm view @start9labs/start-sdk version`; update the exact
    dependency and lockfile when appropriate. Run `make format`, then `make x86` and
    `make arm`. Inspect both artifacts with `start-cli s9pk inspect`.
-6. Installation, chain synchronization, client testing, restart, and backup/restore
-   require separate authorization and sufficient storage. Record the observed testing
-   boundary in the handoff; package checks alone do not prove runtime compatibility.
+6. Follow **Manual validation** in `README.md` when runtime testing is authorized.
 
 The final Alpine base supplies GNU `find` and e2fsprogs `chattr` in the node image.
 To update it, check Alpine's current stable release, resolve its official image tag

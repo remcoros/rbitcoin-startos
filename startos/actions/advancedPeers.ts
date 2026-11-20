@@ -1,4 +1,8 @@
-import { NodeConfig, nodeConfig } from '../fileModels/rbitcoin.conf'
+import {
+  NodeConfig,
+  bootstrapPeers,
+  nodeConfig,
+} from '../fileModels/rbitcoin.conf'
 import { storeJson } from '../fileModels/store.json'
 import { sdk } from '../sdk'
 import { i18n } from '../i18n'
@@ -32,9 +36,9 @@ export const advancedPeers = sdk.Action.withInput(
         {
           name: i18n('Manual peers'),
           description: i18n(
-            'Connect to these peers during sync and normal operation. A nearby node can improve initial sync. Leave empty to discover peers automatically. Setting manual peers disables automatic discovery; previously known peers may still be used during initial sync. Include the port. Local nodes require Standard routing.',
+            'Enter Testnet5 peers with their ports. Keep at least one peer so the node can connect. Use Standard routing for local peers.',
           ),
-          default: [],
+          default: bootstrapPeers,
         },
         { minLength: 1 },
       ),

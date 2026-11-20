@@ -90,6 +90,10 @@ function localPeer(host: string, ip: number) {
 }
 
 export function validateNetworkSettings(config: NodeConfig, prefs: Store) {
+  if (config.connect.length === 0)
+    throw new Error(
+      i18n('Enter at least one Testnet5 peer in Advanced Peer Settings.'),
+    )
   if (
     config.only_net.includes('i2p') &&
     (prefs.outgoingRouting === 'tor' || !prefs.i2pEnabled)
@@ -157,7 +161,7 @@ export function managedNetworkConfig(
       no_discover: false,
       external_ip: externalEndpoints,
       seed_node: [],
-      no_seeds: false,
+      no_seeds: true,
       listen_onion: false,
     },
   }

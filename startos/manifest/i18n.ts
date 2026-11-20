@@ -1,20 +1,20 @@
 export const short = {
-  en_US: 'Experimental Bitcoin full node',
-  es_ES: 'Nodo Bitcoin experimental',
-  de_DE: 'Experimenteller Bitcoin-Node',
-  pl_PL: 'Eksperymentalny pełny węzeł Bitcoin',
-  fr_FR: 'Nœud Bitcoin expérimental',
+  en_US: 'Experimental Bitcoin Testnet5 full node',
+  es_ES: 'Nodo completo experimental de Bitcoin Testnet5',
+  de_DE: 'Experimenteller Bitcoin-Testnet5-Full-Node',
+  pl_PL: 'Eksperymentalny pełny węzeł Bitcoin Testnet5',
+  fr_FR: 'Nœud complet expérimental Bitcoin Testnet5',
 }
 
 export const long = {
   en_US:
-    'Experimental Bitcoin full node with optional JSON-RPC, Electrum, Esplora, compact block filters, a Silent Payment index, and Stratum v2 mining templates. No wallet or web frontend. RPC support covers a subset of Bitcoin Core methods. Mainnet only. Needs substantial disk space and an initial sync.',
+    'Run a full node on Bitcoin Testnet5. Sync the chain, connect compatible wallets and explorers over Electrum, Esplora, or JSON-RPC, and serve Stratum v2 mining templates.',
   es_ES:
-    'Nodo Bitcoin experimental con JSON-RPC, Electrum, Esplora, filtros compactos, índice Silent Payment y plantillas de minería Stratum v2 opcionales. Sin cartera ni interfaz web. RPC admite un subconjunto de los métodos de Bitcoin Core. Solo mainnet. Requiere mucho espacio en disco y una sincronización inicial.',
+    'Ejecuta un nodo completo de Bitcoin Testnet5. Sincroniza la cadena, conecta carteras y exploradores compatibles mediante Electrum, Esplora o JSON-RPC y ofrece plantillas de minería Stratum v2.',
   de_DE:
-    'Experimenteller Bitcoin-Node mit optionalem JSON-RPC, Electrum, Esplora, kompakten Blockfiltern, einem Silent-Payment-Index und Stratum-v2-Mining-Vorlagen. Keine Wallet oder Weboberfläche. RPC unterstützt einen Teil der Bitcoin-Core-Methoden. Nur Mainnet. Benötigt viel Speicherplatz und eine erste Synchronisierung.',
+    'Betreibe einen Full Node für Bitcoin Testnet5. Synchronisiere die Blockchain, verbinde kompatible Wallets und Explorer über Electrum, Esplora oder JSON-RPC und stelle Stratum-v2-Mining-Vorlagen bereit.',
   pl_PL:
-    'Eksperymentalny pełny węzeł Bitcoin z opcjonalnym JSON-RPC, Electrum, Esplora, kompaktowymi filtrami bloków, indeksem Silent Payment i szablonami wydobywania Stratum v2. Bez portfela i interfejsu WWW. RPC obsługuje część metod Bitcoin Core. Tylko mainnet. Wymaga dużo miejsca na dysku i synchronizacji początkowej.',
+    'Uruchom pełny węzeł Bitcoin Testnet5. Zsynchronizuj łańcuch, połącz zgodne portfele i eksploratory przez Electrum, Esplorę lub JSON-RPC i udostępniaj szablony wydobywania Stratum v2.',
   fr_FR:
-    'Nœud Bitcoin expérimental avec JSON-RPC, Electrum, Esplora, filtres de blocs compacts, index Silent Payment et modèles de minage Stratum v2 facultatifs. Sans portefeuille ni interface web. RPC prend en charge une partie des méthodes de Bitcoin Core. Mainnet uniquement. Nécessite beaucoup d’espace disque et une synchronisation initiale.',
+    'Exécutez un nœud complet Bitcoin Testnet5. Synchronisez la chaîne, connectez les portefeuilles et explorateurs compatibles via Electrum, Esplora ou JSON-RPC, et fournissez des modèles de minage Stratum v2.',
 }

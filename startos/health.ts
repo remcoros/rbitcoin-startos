@@ -1,7 +1,7 @@
 import { connect } from 'node:net'
 import { sdk } from './sdk'
 import { i18n } from './i18n'
-import { ports } from './utils'
+import { nodeNetwork, ports } from './utils'
 
 const timeout = () => AbortSignal.timeout(5000)
 
@@ -89,10 +89,17 @@ export async function checkApi(
         }),
       })
       const body = (await response.json()) as {
-        result?: unknown
+        result?: { chain?: unknown }
         error?: unknown
       }
       if (!body.result || body.error) throw new Error('invalid RPC response')
+      if (body.result.chain !== nodeNetwork)
+        return {
+          result: 'failure' as const,
+          message: i18n(
+            'JSON-RPC is on the wrong chain. Check the Testnet5 node logs.',
+          ),
+        }
     } else if (kind === 'rest') {
       await http('/rest/chaininfo.json', ports.rpc)
     } else if (kind === 'electrum') {
@@ -197,7 +204,9 @@ async function noOutgoingPeers(
   }
   return {
     result: 'failure' as const,
-    message: i18n('No outgoing peers connected. Check peer settings and logs.'),
+    message: i18n(
+      'No outgoing Testnet5 peers. Check Manual peers in Advanced Peer Settings.',
+    ),
   }
 }
 
@@ -241,12 +250,7 @@ export async function checkPeers(
             waiting: true,
             message: i18n('Unable to read initial sync peer count'),
           }
-        if (count === 0)
-          return {
-            result: 'starting' as const,
-            waiting: true,
-            message: i18n('Connecting to peers'),
-          }
+        if (count === 0) return await noOutgoingPeers(effects, config, prefs)
         return {
           result: 'success' as const,
           message: i18n('${outgoing} outgoing peers for initial sync', {
@@ -275,14 +279,11 @@ export async function checkPeers(
     const incoming = peers.filter((p) => p.inbound).length
     const outgoing = peers.length - incoming
     if (outgoing === 0) {
-      if (reason === 'indexing' || reason === 'initial block download')
+      if (reason === 'indexing')
         return {
           result: 'starting' as const,
           waiting: true,
-          message:
-            reason === 'indexing'
-              ? i18n('Waiting for indexing to finish')
-              : i18n('Connecting to peers'),
+          message: i18n('Waiting for indexing to finish'),
         }
       return await noOutgoingPeers(effects, config, prefs)
     }

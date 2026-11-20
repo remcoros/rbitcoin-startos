@@ -1,7 +1,7 @@
-import { nodeConfig } from '../../fileModels/rbitcoin.conf'
+import { listenAddresses, nodeConfig } from '../../fileModels/rbitcoin.conf'
 import { i18n } from '../../i18n'
 import { sdk } from '../../sdk'
-import { ports, validateConfig } from '../../utils'
+import { validateConfig } from '../../utils'
 
 const { InputSpec, Value } = sdk
 
@@ -64,15 +64,13 @@ export const autoconfig = sdk.Action.withInput(
 
       const next = { ...current }
       if (spec.rpc && typeof input.rpc === 'boolean') {
-        next.rpc_listen = input.rpc ? `0.0.0.0:${ports.rpc}` : null
+        next.rpc_listen = input.rpc ? listenAddresses.rpc : null
         if (!input.rpc) next.rest = false
       }
       if (spec.electrum && typeof input.electrum === 'boolean')
-        next.electrum_listen = input.electrum
-          ? `0.0.0.0:${ports.electrum}`
-          : null
+        next.electrum_listen = input.electrum ? listenAddresses.electrum : null
       if (spec.esplora && typeof input.esplora === 'boolean')
-        next.esplora_listen = input.esplora ? `0.0.0.0:${ports.esplora}` : null
+        next.esplora_listen = input.esplora ? listenAddresses.esplora : null
       if (spec.sh_index && typeof input.sh_index === 'boolean')
         next.sh_index = input.sh_index
       if (spec.prune && typeof input.prune === 'boolean') {

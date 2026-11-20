@@ -8,9 +8,16 @@ import {
   NodeConfig,
   configShape,
   nodeConfig,
+  nodeNetwork,
+  ports,
   serializeConfig,
 } from './fileModels/rbitcoin.conf'
 import { Store, storeJson } from './fileModels/store.json'
+
+export { nodeNetwork, ports }
+
+export const testnet5Genesis =
+  '00000000000008c1637e7d3252dc1c333d4546fd6fff6a474b200d674a91d497'
 
 export const recoveryRequest = sdk.volumes.startos.subpath('recovery.request')
 const pruneMarker = sdk.volumes.main.subpath('datadir/store/seqsigwit.prune')
@@ -46,17 +53,6 @@ export async function pendingRecovery(): Promise<string | null> {
 export async function hasPrunedStore(): Promise<boolean> {
   return (await pendingRecovery()) !== 'resync' && (await exists(pruneMarker))
 }
-
-export const ports = {
-  peer: 8333,
-  peerOnion: 8334,
-  peerOnionRelay: 8335,
-  rpc: 8332,
-  electrum: 50001,
-  esplora: 3000,
-  health: 9332,
-  sv2: 8442,
-} as const
 
 export const rpcVolumeId = 'public'
 export const rpcCookieName = '.cookie'
@@ -358,11 +354,14 @@ export function nodeArguments(config: NodeConfig): string[] {
     '--conf',
     '/etc/rbitcoin.conf',
     '--network',
-    'mainnet',
+    nodeNetwork,
     '--datadir',
     '/data/datadir',
     '--health-listen',
-    '0.0.0.0:9332',
+    `[::]:${ports.health}`,
+    // Upstream uses this threshold for both initial download and readiness.
+    '--max-tip-age',
+    String(7 * 24 * 60 * 60),
     '--rpc',
   ]
   if (config.rpc_listen)
@@ -395,7 +394,7 @@ export function readinessMessage(body: string): string {
       return i18n('Busy')
   }
   if (/^tip stale \(last block [0-9]+s ago\)$/.test(reason))
-    return i18n('Tip is stale')
+    return i18n('Testnet5 tip is stale. Check peers and recent blocks.')
   const behind = /^tip ([0-9]+) blocks behind headers$/.exec(reason)
   if (behind)
     return i18n('${blocks} blocks behind', { blocks: Number(behind[1]) })
@@ -482,10 +481,9 @@ export function rpcCredentials(store: Pick<Store, 'rpcPassword' | 'rpcToken'>) {
 
 export function readinessResult(body: string, elapsed: number) {
   const message = readinessMessage(body)
-  const stalled =
-    message === i18n('Busy') ||
-    message === i18n('Tip is stale') ||
-    message === i18n('Not ready')
+  if (message === i18n('Testnet5 tip is stale. Check peers and recent blocks.'))
+    return { result: 'failure' as const, message }
+  const stalled = message === i18n('Busy') || message === i18n('Not ready')
   if (stalled && elapsed >= 300_000)
     return {
       result: 'failure' as const,

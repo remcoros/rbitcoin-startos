@@ -12,6 +12,6 @@ USER 10001:10001
 WORKDIR /data
 RUN --network=none rbitcoin-node --version && rbitcoin-cli --version
 VOLUME ["/data"]
-EXPOSE 8333
+EXPOSE 18353
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/usr/local/bin/rbitcoin-node"]

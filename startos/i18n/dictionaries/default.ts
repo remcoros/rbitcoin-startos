@@ -1,6 +1,10 @@
 export const DEFAULT_LANG = 'en_US'
 
 const dict = {
+  'Incoming Bitcoin Testnet5 peer connections.': 359,
+  'JSON-RPC is on the wrong chain. Check the Testnet5 node logs.': 358,
+  'The node is on the wrong chain. Check the Testnet5 data and logs.': 357,
+  'Enter at least one Testnet5 peer in Advanced Peer Settings.': 356,
   'Auto-Configure': 352,
   'Configure rbitcoin for another service.': 353,
   'These fields were provided by a task and cannot be edited': 354,
@@ -30,7 +34,7 @@ const dict = {
   'Automatic peer networks': 319,
   'Make automatic outgoing connections only to the selected networks. With none selected, use all available networks. Manual peers and incoming connections are controlled separately. IPv4 and IPv6 peers use Tor when Through Tor is selected.': 320,
   'Manual peers': 321,
-  'Connect to these peers during sync and normal operation. A nearby node can improve initial sync. Leave empty to discover peers automatically. Setting manual peers disables automatic discovery; previously known peers may still be used during initial sync. Include the port. Local nodes require Standard routing.': 322,
+  'Enter Testnet5 peers with their ports. Keep at least one peer so the node can connect. Use Standard routing for local peers.': 322,
   'Maximum outgoing peers': 323,
   'Maximum incoming peers': 324,
   'Enter a peer as host:port or [IPv6]:port, without a protocol scheme.': 325,
@@ -44,7 +48,7 @@ const dict = {
   'I2P is unavailable. Waiting for the I2P service; other networks are not permitted by these peer settings.': 333,
   'Tor is unavailable. Install or start Tor to connect to peers.': 334,
   'Initial sync is managing peer connections.': 335,
-  'No outgoing peers connected. Check peer settings and logs.': 336,
+  'No outgoing Testnet5 peers. Check Manual peers in Advanced Peer Settings.': 336,
   '${incoming} incoming, ${outgoing} outgoing peers': 337,
   '${peers}. I2P is unavailable.': 338,
   'Unable to read peer connections. Check the logs.': 339,
@@ -169,7 +173,7 @@ const dict = {
   'Stratum v2 template provider': 139,
   'Syncing...': 165,
   'This store is pruned. To turn pruning off, schedule Resync from scratch first.': 151,
-  'Tip is stale': 169,
+  'Testnet5 tip is stale. Check peers and recent blocks.': 169,
   'Unpaged address history limit (outputs; 0: unlimited)': 88,
   'Use an IP address or CIDR range for peer permissions.': 183,
   'Use the password with HTTP Basic, or the token with Bearer authentication.': 158,

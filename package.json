@@ -1,5 +1,5 @@
 {
-  "name": "rbitcoin-startos",
+  "name": "rbitcoin-testnet5-startos",
   "dependencies": {
     "@start9labs/start-sdk": "4.1.0",
     "i2pd-startos": "github:Start9Labs/i2pd-startos#next",
