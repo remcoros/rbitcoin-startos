@@ -9,9 +9,8 @@
 > documentation is accurate and fully applicable — see the Documentation section
 > of `instructions.md` for links.
 
-[rbitcoin](https://github.com/rbitcoin-org/rbitcoin) is an experimental Bitcoin full
-node with optional client APIs, indexes, and mining templates. The package uses the
-published upstream release image, pinned by its multi-platform SHA-256 digest.
+[rbitcoin](https://github.com/rbitcoin-org/rbitcoin) is a Bitcoin full node with
+optional client APIs, indexes, and mining templates.
 
 ## Table of Contents
 
@@ -30,12 +29,10 @@ published upstream release image, pinned by its multi-platform SHA-256 digest.
 
 ## Image and Container Runtime
 
-The Dockerfile uses a pinned Alpine base with GNU `find` and e2fsprogs `chattr`
-installed through `apk add --no-cache`. It copies the node and CLI from the published
-`ghcr.io/rbitcoin-org/rbitcoin:0.9.2` image, pinned to multi-platform digest
-`sha256:aeaaf8bf0f5b048c3645a3bc7e8c06d5de32ffeef0ff67f02ddcf8607bfaed42`.
-The entrypoint, working directory, and
-non-root UID/GID `10001:10001` are preserved on x86_64 and aarch64.
+The runtime image combines the upstream rbitcoin node and CLI with a pinned
+Alpine base that supplies GNU `find`, e2fsprogs `chattr`, and `socat`.
+The entrypoint runs with UID/GID `10001:10001` and working directory `/data`
+on x86_64 and aarch64.
 
 The single subcontainer is named `rbitcoin`; its daemon is `node`. Before every node
 start, the `nocow` oneshot runs as root and applies `chattr +C` to directories on the
@@ -48,15 +45,33 @@ five minutes for archive flushing.
 
 ## Volume and Data Layout
 
-Two persistent volumes separate node data from private package configuration.
+Separate volumes hold node data, private package configuration, and RPC metadata
+shared with dependent services.
 
 | Volume | Container mount | Contents |
 | --- | --- | --- |
 | `main` | `/data` | `datadir/`: archive, indexes, mempool, peer records, RPC secrets, optional API log and AS map |
 | `startos` | Unmounted | `rbitcoin.conf` and `store.json`, protected by a mode `0700` volume root |
+| `public` | Unmounted | Owner-only HTTP Basic RPC `.cookie` and the `prune` flag for dependents |
 
-The node always uses mainnet and `/data/datadir`, with all node data in the main
-volume.
+Dependents mount the entire `public` volume read-only so atomic credential
+replacement is visible. `.cookie` contains `rbitcoin:password` and is owned by
+UID 0 with mode `0600`. In `sdk.Mounts.mountDependency`, set
+`idmap: [{ fromId: rpcCookieOwnerUid, toId: daemonUid }]` for a non-root reader,
+using the numeric UID the dependent runs under. Import `rpcCookieOwnerUid`,
+`rpcVolumeId`, `rpcCookieName`, and `rpcPruneName` from `startos/utils.ts`.
+Wait for the `rpc` health check before reading the cookie. It succeeds after an
+authenticated RPC probe and after the cookie is available. An unchanged cookie
+stays in place across restarts. Disabling TCP RPC or replacing its credentials
+invalidates the old cookie even when the node is stopped. Existing dependents can
+still read `main/datadir/rpc.cookie`. The Bearer token stays in the main volume.
+
+`prune` contains `1` when witness pruning is configured or the store is already
+pruned, and `0` otherwise. Settings changes update the flag even while the node
+is stopped. A pruned store keeps the flag set until a scheduled resync removes
+it, even if pruning is turned off in the settings before resync starts.
+
+The node always uses mainnet and `/data/datadir`.
 
 Directories on the main data volume receive the Btrfs no-copy-on-write attribute so
 new files inherit it. This does not rewrite existing CoW extents or convert an
@@ -89,7 +104,8 @@ saving a change restarts a running node.
 The full node, consensus validation, indexes, and client APIs run in the same
 application. Tor and I2P are optional, dynamically activated networking dependencies:
 
-- `tor` supplies its bridge-only SOCKS endpoint. It becomes a running requirement
+- `tor` (0.4.9.17:4 or later) supplies its bridge-only SOCKS endpoint and accepts
+  registration of the inbound onion target. It becomes a running requirement
   for Through Tor routing, explicit onion-only/network selections or manual onion
   peers, and a published P2P onion. Standard mode can still use direct IP peers
   without Tor. The stable SDK bridge fallback keeps proxy routing configured while
@@ -111,8 +127,25 @@ stops answering its handshake; the package does not patch that behavior.
 
 The package exports interfaces only while their corresponding listeners are enabled.
 It always exports the health interface. Bind addresses and internal ports are fixed;
-preferred external P2P/RPC ports are 8333 and 8332. P2P listens on `[::]:8333`
-for IPv4 and IPv6 clients when incoming connections are enabled.
+preferred external P2P/RPC ports are 8333 and 8332. StartOS forwards P2P traffic
+to the direct IPv4 and IPv6 listener at `[::]:8333`. On the same `peer` host,
+port 8335 is bound without an exported interface and is reachable by services
+on the StartOS bridge. Init registers that port with Tor as the target for onions
+attached to the P2P interface. The `onion-relay` daemon uses `socat` to forward
+those connections to the marked listener at `127.0.0.1:8334=onion`. Both listeners
+and the relay require incoming connections to be enabled and a positive inbound
+limit. The relay follows node readiness and checks both listening ports. It runs
+in its own process namespace so stopping it closes established forwards. It
+allows up to 16 forwards beyond the configured inbound peer limit for pending
+handshakes and gives each backend connection attempt five seconds.
+
+The package repeats the target registration when Tor is installed or updated and
+clears it on uninstall. Tor can forward onions to the ordinary peer listener on
+8333 before registration succeeds. Tor also uses that listener when the relay
+binding is missing or disabled and the P2P binding is still enabled and exported.
+Registration keeps the onion hostnames and uses the P2P binding's preferred
+external port, 8333. A historical mapping on another external port can move to
+8333.
 
 | Interface ID | Type | Internal port | Transport and availability |
 | --- | --- | --- | --- |
@@ -127,18 +160,21 @@ Peer permission grants use IP addresses or CIDR ranges. Supported names are
 `bloomfilter`/`bloom`, `noban`, `forcerelay`, `mempool`, `download`, `all`, `relay`,
 and `addr`, with optional `in`/`out` directions. Bare IP/CIDR grants retain upstream's
 implicit permissions. Global trust switches and whole-listener grants are not exposed.
+IPv4 grants also match IPv4-mapped sockets on the dual-stack listener.
+Connections through the marked onion listener skip source-IP grants.
 
 Core-style REST is an optional unauthenticated path on the RPC listener. Electrum and
 Esplora do not gain authentication from their StartOS interface type. Reachability,
 domains, and onion addresses are selected by the operator per interface.
 
-Peer advertisement is derived from public IP addresses on the `peer` host's P2P
-binding, independently of the exported interface's transient presence. Only
-plaintext addresses with external port 8333 can be announced; mismatched ports
-raise a task. Private IPs and domains are excluded. Removing publication removes
-the runtime advertisement. Onion publication is managed by StartOS, but this
-upstream pin does not self-announce externally managed onions to Bitcoin peers.
-They can still be shared as incoming P2P addresses.
+Add, copy, and remove onions in the **Tor** section of **Interfaces → P2P**.
+The runtime config passes enabled plaintext public IPv4, IPv6, and Tor
+endpoints with their actual ports as `external_ip`. Changes to that list
+restart rbitcoin. Eligible direct peers receive a public IP announcement, and
+eligible peers reaching the marked listener receive only an onion announcement.
+Any service connecting to bridge port 8335 takes the same path and reaches
+rbitcoin with a loopback source. `getpeerinfo` reports that TCP source as `ipv4`
+and shows `127.0.0.1:8334` in `addrbind`.
 
 Standard routing uses direct IP connections and the Tor service for onion peers.
 Through Tor sets the general SOCKS proxy as well, preserving SOCKS credential
@@ -175,7 +211,7 @@ substantial work.
 | --- | --- |
 | `indexes` | Address history, compact block filters, then Silent Payment tweaks with a conditional output threshold. With pruning, upstream refuses to enable tweaks if the index does not cover the data already pruned. Disabling tweaks while pruning may prevent re-enabling them later. Each index uses additional storage and may backfill after synchronization. |
 | `storage` | Witness pruning, a conditional cache-size threshold in MiB (encoded input-record bytes, excluding memory overhead), HDD scheduling, and the disk I/O backend. Automatic I/O leaves `RBITCOIN_IO` unset. Pruning and cache fields include help descriptions. Pruning warns before selection; its Disabled option is unavailable after a prune marker exists. With tweaks enabled, upstream refuses pruning if the index does not cover the blocks that would be removed. |
-| `peers` | Peer Settings: Standard/Through Tor routing, saved I2P preference, and incoming P2P. |
+| `peers` | Peer Settings for outgoing routing, I2P, and incoming P2P. |
 | `peers-advanced` | Automatic peer networks, manual sync/follow peers, and separate incoming/outgoing connection limits. Empty network and manual-peer selections use automatic discovery over available networks. A manual list disables normal automatic discovery, but saved peers may still be used by fast IBD. |
 | `mempool` | Weight budget, expiry, persistence, blocks-only mode, and minimum relay fee. The UI uses MWU, hours, and sat/vB; the relay fee defaults to 0.1 sat/vB. Configuration retains upstream units. |
 | `permissions` | IP/CIDR permission grants for specific peers. An empty list means no grants. |
@@ -185,6 +221,17 @@ substantial work.
 | `node-logging` | Log level and optional API call log. API logging records wallet requests and has no package-provided rotation. |
 | `view-rpc-credentials` | Returns saved credentials without changing them; disabled until both exist. |
 | `set-rpc-credentials` | Displays Generate or Replace according to stored credentials. Generates and returns a password and separate Bearer token. Repeated use replaces both and restarts a running node; all RPC clients must be updated. The action warns before rotation. |
+| `autoconfig` | Hidden action used by dependency tasks. It shows the requested fields and locks them to the task’s values before the user confirms. |
+
+Dependents can import `autoconfig` from
+`rbitcoin-startos/startos/actions/config/autoconfig`. The input fields are the
+booleans `rpc`, `electrum`, `esplora`, `sh_index`, and `prune`. Task matching
+uses the saved pruning setting. A task that requires an archive requests
+`prune: false`. If the store is already pruned,
+schedule **Resync from scratch** before applying the task. Turning off RPC also
+turns off Core REST. Before turning off Esplora, turn off **Esplora block
+templates** in **Mining** if they are enabled.
+Enabling pruning is done through **Storage and pruning**.
 
 All visible wrapper strings are translated into Spanish, German, Polish, and French.
 Technical protocol names and selectable enum tokens retain their values.
@@ -194,9 +241,6 @@ Technical protocol names and selectable enum tokens retain their values.
 A critical task points to `set-rpc-credentials` whenever TCP RPC is enabled and either
 stored credential is missing. Generating credentials or disabling TCP RPC clears the
 condition. Optional client APIs do not force credential setup when they are disabled.
-An important task points to Peer Settings when a published P2P IP uses an external
-port other than 8333 or TLS, so it cannot be advertised correctly. The task clears
-when publication is compatible or incoming P2P is disabled.
 
 ## Recovery
 
@@ -209,10 +253,7 @@ the stop request fails,
 the action warns that the reset was scheduled and may still run on the next
 start; check service status and logs before starting. If deletion fails or is
 interrupted, the request remains and the next start retries it. Restore clears
-the pending request, so restoring a backup does not replay the reset. If a
-restored archive is pruned but the pending settings required unpruned data,
-restore re-enables pruning, preserves the Silent Payment setting, then prompts the user
-to review storage settings.
+the pending request, so restoring a backup does not replay the reset.
 
 **Rebuild address history** and **Rebuild transaction lookup** queue an offline
 index removal and restart a running service. A stopped service processes the
@@ -274,12 +315,20 @@ the stored blocks, the check falls back to **Syncing...**.
 
 ## Backups and Restore
 
-Backups include configuration, credentials, and the complete node data. The main
-volume uses incremental sync; StartOS stops the service during backup and restores
-both volumes before init merges defaults. No archive is intentionally omitted.
+Backups preserve settings, RPC credentials, peer records, and the persisted
+mempool. StartOS stops the service during backup and syncs `main` and `startos`
+incrementally. The current backup omits `main/datadir/store/`, which holds the
+chain, chainstate, and indexes. The next backup on the same target removes any
+older copy of the store from that target's current backup. StartOS restores
+each backup with its saved package version. An older backup that includes a
+store restores it before you upgrade the package.
 
-Expect a chain-sized backup and sufficient space on the backup target. The runtime
-conf copy is recreated on startup from the persistent model.
+On a fresh restore of a current backup, rbitcoin downloads and validates the
+chain and rebuilds the configured indexes. A restore onto an existing volume
+retains its store. If that store is pruned and the restored settings have
+pruning off, the package enables pruning and prompts you to review **Storage
+and pruning**. Startup regenerates the runtime configuration and the cookie on
+the unbacked-up `public` volume.
 
 ## Limitations and Differences
 
@@ -293,9 +342,7 @@ operator choice.
   compatibility claim.
 - Native Tor control/publication and inbound I2P forwarding are not offered: upstream
   forwards to the router's loopback, which does not reach this separate container.
-  Use StartOS interface publication and managed outgoing connections instead.
-  Externally published onions are not self-announced by this upstream pin; external
-  P2P ports differing from 8333 cannot be represented in upstream advertisement.
+  Use the StartOS Tor service and managed outgoing connections.
   Manual peers support local IBD sources but are not persistent additive peers
   alongside normal discovery. The package does not change upstream validation.
 - Arbitrary paths/listener ports, shell notification commands, host suspend inhibition,
@@ -317,12 +364,12 @@ manifest remain the authority for defaults and image selection.
 ```yaml
 package_id: rbitcoin
 image: rbitcoin
-upstream_image: ghcr.io/rbitcoin-org/rbitcoin:0.9.2@sha256:aeaaf8bf0f5b048c3645a3bc7e8c06d5de32ffeef0ff67f02ddcf8607bfaed42
 architectures: [x86_64, aarch64]
 subcontainers: [rbitcoin]
 volumes:
   main: /data
   startos: unmounted
+  public: unmounted
 file_models:
   - startos/rbitcoin.conf
   - startos/store.json
@@ -339,6 +386,7 @@ interfaces:
   health: { type: api, port: 9332 }
   sv2: { type: api, port: 8442 }
 actions:
+  - autoconfig # hidden; used by dependency tasks
   - set-rpc-credentials
   - view-rpc-credentials
   - apis-limits

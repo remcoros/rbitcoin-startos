@@ -11,8 +11,10 @@ import { apiLimits } from './apiLimits'
 import { mining } from './mining'
 import { logging } from './logging'
 import { setRpcCredentials, viewRpcCredentials } from './setRpcCredentials'
+import { autoconfig } from './config/autoconfig'
 
 export const actions = sdk.Actions.of()
+  .addAction(autoconfig)
   .addAction(indexes)
   .addAction(storage)
   .addAction(peers)

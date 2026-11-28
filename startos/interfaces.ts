@@ -99,7 +99,17 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
     path: string
   }[]) {
     if (!item.enabled) continue
-    const origin = await sdk.MultiHost.of(effects, item.id).bindPort(
+    const host = sdk.MultiHost.of(effects, item.id)
+    if (item.id === 'peer') {
+      // The unexported relay is reachable by services on the bridge.
+      await host.bindPort(ports.peerOnionRelay, {
+        protocol: null,
+        preferredExternalPort: ports.peerOnionRelay,
+        addSsl: null,
+        secure: { ssl: false },
+      })
+    }
+    const origin = await host.bindPort(
       item.port,
       item.http
         ? {

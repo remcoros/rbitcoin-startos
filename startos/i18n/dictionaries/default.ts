@@ -1,6 +1,10 @@
 export const DEFAULT_LANG = 'en_US'
 
 const dict = {
+  'Auto-Configure': 352,
+  'Configure rbitcoin for another service.': 353,
+  'These fields were provided by a task and cannot be edited': 354,
+  'Use Storage and pruning to enable pruning.': 355,
   'Waiting for indexing to finish': 351,
   'Connecting to peers': 346,
   'Initial sync peer reporting requires Info logging': 347,
@@ -45,7 +49,6 @@ const dict = {
   '${peers}. I2P is unavailable.': 338,
   'Unable to read peer connections. Check the logs.': 339,
   'Choose IPv4, IPv6, Tor, or I2P for automatic peer connections.': 340,
-  'A published P2P address cannot be announced because its external port is not 8333 or it uses TLS. Review the P2P interface addresses in StartOS.': 341,
   '${blocks} blocks behind': 170,
   'Incoming P2P': 12,
   'Add a permission alongside in or out.': 181,
@@ -80,7 +83,7 @@ const dict = {
   'Electrum server': 52,
   'Electrum subscriptions per connection': 53,
   'Enable CJDNS routing before selecting the CJDNS network.': 54,
-  'Enable Esplora before serving its block templates.': 55,
+  'Esplora block templates require Esplora. Enable Esplora in Client APIs or turn off Esplora block templates in Mining.': 55,
   'Enable JSON-RPC over TCP before enabling Core-style REST.': 56,
   Enabled: 201,
   'Endpoint (IP:port)': 202,
@@ -165,7 +168,7 @@ const dict = {
   'Authority secret': 133,
   'Stratum v2 template provider': 139,
   'Syncing...': 165,
-  'This store is pruned. Keep pruning on.': 151,
+  'This store is pruned. To turn pruning off, schedule Resync from scratch first.': 151,
   'Tip is stale': 169,
   'Unpaged address history limit (outputs; 0: unlimited)': 88,
   'Use an IP address or CIDR range for peer permissions.': 183,
