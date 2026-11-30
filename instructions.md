@@ -18,6 +18,9 @@ Mainnet needs substantial disk space and an initial sync.
 4. Start the node. Wait for the **Readiness** health check to pass before connecting
    clients.
 
+Other StartOS services may ask you to enable APIs or address history, or to keep
+pruning off when they need the full chain.
+
 Leave **Disk I/O backend** on **Automatic** in **Storage and pruning** unless you need an
 override. It appears below **Optimize for HDD**.
 
@@ -27,7 +30,8 @@ Use the **JSON-RPC** address with HTTP Basic authentication, username `rbitcoin`
 the generated password. For Bearer authentication, send the separate token in the
 `Authorization: Bearer` header. **View RPC credentials** shows the saved credentials.
 **Replace RPC credentials** replaces both secrets and restarts a running node.
-Update every RPC client afterward.
+Update clients that use a saved password or token afterward. Compatible StartOS
+services can use the RPC cookie once the **JSON-RPC** health check passes.
 
 Use **Electrum** for compatible wallets. Use a `tcp://` address for plaintext or an
 `ssl://` address for the StartOS TLS connection. Wallet address history needs the
@@ -57,11 +61,12 @@ Use **Peer Settings** to choose how rbitcoin connects:
   the I2P service; rbitcoin configures the connection automatically. I2P starts
   disabled. Its preference is kept while using Through Tor. Activating or
   restoring I2P may restart rbitcoin. Incoming I2P is not supported.
-- **Accept incoming peer connections** lets other nodes reach yours. Publish
-  addresses through the **P2P** interface in StartOS. A published onion can be
-  shared with other operators, but this version does not automatically announce
-  externally managed onions to Bitcoin peers. Public IP advertisements require
-  external port 8333; a task explains incompatible published addresses.
+- **Accept incoming peer connections** lets other nodes reach yours. Enable a
+  public IP in **Interfaces > P2P** and forward the port shown there on your
+  gateway. rbitcoin advertises the enabled public IP and port to direct peers.
+- For incoming peers over Tor, install and start **Tor** 0.4.9.17:4 or later.
+  Under **Interfaces > P2P**, use **Add Onion Service** in the **Tor** section.
+  Copy or remove the address from that same section.
 
 Use **Advanced Peer Settings** for automatic peer networks, connection limits,
 and **Manual peers**. A local node can improve initial sync. Include its port,
@@ -136,12 +141,16 @@ peer connections, not an OS-level firewall against advanced administrative RPC
 commands. Peer permission grants refer to the address the node
 actually sees, which may be a gateway/proxy address for forwarded connections.
 
-Backups include the entire chain and every index. Allow enough backup space for the
-full node data.
+Backups preserve your settings and RPC credentials. When you restore a backup
+made by this version onto an empty data volume, rbitcoin downloads and validates
+the chain and rebuilds the indexes you enabled. Allow time and disk space for
+initial synchronization. If you restore onto an existing pruned store, pruning
+stays enabled. Check **Storage and pruning** if StartOS prompts you to review the
+restored settings.
 
 ## Documentation
 
-- [Node operations](https://github.com/rbitcoin-org/rbitcoin/blob/v0.9.2/docs/operator/operations.md) — configuration options, synchronization, health, and progress.
-- [Storage and indexes](https://github.com/rbitcoin-org/rbitcoin/blob/v0.9.2/docs/operator/storage.md) — disk I/O, index behavior, and pruning.
-- [RPC reference](https://github.com/rbitcoin-org/rbitcoin/blob/v0.9.2/docs/rpc.md) — supported methods and authentication.
-- [Client compatibility](https://github.com/rbitcoin-org/rbitcoin/blob/v0.9.2/COMPAT.md) — supported wallet and API behavior.
+- [Node operations](https://github.com/rbitcoin-org/rbitcoin/blob/HEAD/docs/operator/operations.md) — configuration options, synchronization, health, and progress.
+- [Storage and indexes](https://github.com/rbitcoin-org/rbitcoin/blob/HEAD/docs/operator/storage.md) — disk I/O, index behavior, and pruning.
+- [RPC reference](https://github.com/rbitcoin-org/rbitcoin/blob/HEAD/docs/rpc.md) — supported methods and authentication.
+- [Client compatibility](https://github.com/rbitcoin-org/rbitcoin/blob/HEAD/COMPAT.md) — supported wallet and API behavior.

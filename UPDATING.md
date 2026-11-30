@@ -12,6 +12,7 @@
 3. Update the immutable upstream `FROM` reference in `Dockerfile` and the
    upstream part of `version` in `startos/versions/current.ts`. Keep one version file
    unless the current version contains a real migration. Write localized release notes.
+   Verify direct and onion P2P announcements, including non-default external ports.
 4. Compare upstream `NodeConfig::default`, `apply_kv`, `validate`, and its environment
    inventory with `startos/fileModels/`, actions, `utils.ts`, and interface ports. Preserve
    upstream defaults; separately justify any StartOS-specific override. Audit new APIs

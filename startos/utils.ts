@@ -1,15 +1,19 @@
 import * as fs from 'node:fs/promises'
+import { constants } from 'node:fs'
 import { isIP } from 'node:net'
+import { randomUUID } from 'node:crypto'
 import { sdk } from './sdk'
 import { i18n } from './i18n'
 import {
   NodeConfig,
   configShape,
+  nodeConfig,
   serializeConfig,
 } from './fileModels/rbitcoin.conf'
-import { Store } from './fileModels/store.json'
+import { Store, storeJson } from './fileModels/store.json'
 
 export const recoveryRequest = sdk.volumes.startos.subpath('recovery.request')
+const pruneMarker = sdk.volumes.main.subpath('datadir/store/seqsigwit.prune')
 
 export function healthReportingEffects(
   effects: import('@start9labs/start-sdk').T.Effects,
@@ -40,19 +44,173 @@ export async function pendingRecovery(): Promise<string | null> {
 }
 
 export async function hasPrunedStore(): Promise<boolean> {
-  return (
-    (await pendingRecovery()) !== 'resync' &&
-    (await exists(sdk.volumes.main.subpath('datadir/store/seqsigwit.prune')))
-  )
+  return (await pendingRecovery()) !== 'resync' && (await exists(pruneMarker))
 }
 
 export const ports = {
   peer: 8333,
+  peerOnion: 8334,
+  peerOnionRelay: 8335,
   rpc: 8332,
   electrum: 50001,
   esplora: 3000,
   health: 9332,
   sv2: 8442,
+} as const
+
+export const rpcVolumeId = 'public'
+export const rpcCookieName = '.cookie'
+export const rpcPruneName = 'prune'
+export const rpcCookieOwnerUid = 0
+
+const publicVolume = sdk.volumes[rpcVolumeId]
+const publishedCookie = publicVolume.subpath(rpcCookieName)
+const publishedPrune = publicVolume.subpath(rpcPruneName)
+
+async function rpcFileMatches(
+  path: string,
+  contents: string,
+  mode: number,
+): Promise<boolean> {
+  const file = await fs
+    .open(
+      path,
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    )
+    .catch((error: NodeJS.ErrnoException) => {
+      if (['ENOENT', 'EACCES', 'ELOOP', 'ENXIO'].includes(error.code ?? ''))
+        return null
+      throw error
+    })
+  if (!file) return false
+  try {
+    const expected = Buffer.from(contents)
+    const stat = await file.stat()
+    if (
+      !stat.isFile() ||
+      stat.nlink !== 1 ||
+      stat.uid !== rpcCookieOwnerUid ||
+      (stat.mode & 0o7777) !== mode ||
+      stat.size !== expected.length
+    )
+      return false
+    const actual = Buffer.alloc(expected.length + 1)
+    const { bytesRead } = await file.read(actual)
+    return (
+      bytesRead === expected.length &&
+      actual.subarray(0, bytesRead).equals(expected)
+    )
+  } finally {
+    await file.close()
+  }
+}
+
+async function moveUnexpectedRpcDirectory(path: string): Promise<void> {
+  const stat = await fs.lstat(path).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return null
+    throw error
+  })
+  if (stat?.isDirectory()) {
+    const preserved = `${path}.unexpected-${randomUUID()}`
+    await fs.rename(path, preserved)
+    console.warn(`Moved an unexpected directory from ${path} to ${preserved}`)
+  }
+}
+
+async function removeRpcFile(path: string): Promise<void> {
+  await moveUnexpectedRpcDirectory(path)
+  await fs.rm(path, { force: true })
+}
+
+async function writeRpcFile(
+  path: string,
+  contents: string,
+  mode: number,
+): Promise<void> {
+  const pending = `${path}.tmp`
+  const file = await fs.open(pending, 'wx', 0o600)
+  try {
+    try {
+      await file.writeFile(contents)
+      await file.chown(rpcCookieOwnerUid, 0)
+      await file.chmod(mode)
+    } finally {
+      await file.close()
+    }
+    await moveUnexpectedRpcDirectory(path)
+    await fs.rename(pending, path)
+  } finally {
+    await removeRpcFile(pending)
+  }
+}
+
+export function rpcCookie(config: NodeConfig | null, store: Store | null) {
+  return config?.rpc_listen && store?.rpcPassword && store.rpcToken
+    ? `rbitcoin:${store.rpcPassword}`
+    : null
+}
+
+// Init and main share the package supervisor. Serialize updates and read the
+// current settings inside the queue so a probe cannot publish stale credentials.
+let rpcExportsQueue = Promise.resolve()
+function updateRpcExports<T>(update: () => Promise<T>): Promise<T> {
+  const result = rpcExportsQueue.then(update)
+  rpcExportsQueue = result.then(
+    () => {},
+    () => {},
+  )
+  return result
+}
+
+async function readRpcExportSettings() {
+  const [config, store] = await Promise.all([
+    nodeConfig
+      .read()
+      .once()
+      .catch(() => null),
+    storeJson
+      .read()
+      .once()
+      .catch(() => null),
+  ])
+  return { config, store }
+}
+
+export function reconcileRpcExports() {
+  return updateRpcExports(async () => {
+    const { config, store } = await readRpcExportSettings()
+    await fs.mkdir(publicVolume.path, { recursive: true })
+    await removeRpcFile(`${publishedCookie}.tmp`)
+    const cookie = rpcCookie(config, store)
+    if (
+      cookie === null ||
+      !(await rpcFileMatches(publishedCookie, cookie, 0o600))
+    )
+      await removeRpcFile(publishedCookie)
+
+    // A scheduled resync permits changing settings. Until it actually runs,
+    // dependents still need to know the store is pruned.
+    const pruned = config?.prune_seqsigwit || (await exists(pruneMarker))
+    const prune = pruned ? '1' : config ? '0' : null
+    await removeRpcFile(`${publishedPrune}.tmp`)
+    if (prune === null) await removeRpcFile(publishedPrune)
+    else if (!(await rpcFileMatches(publishedPrune, prune, 0o644)))
+      await writeRpcFile(publishedPrune, prune, 0o644)
+    return { config, store }
+  })
+}
+
+export function publishRpcCookie(cookie: string): Promise<boolean> {
+  return updateRpcExports(async () => {
+    const current = await readRpcExportSettings()
+    if (rpcCookie(current.config, current.store) !== cookie) return false
+    if (!(await rpcFileMatches(publishedCookie, cookie, 0o600))) {
+      await removeRpcFile(`${publishedCookie}.tmp`)
+      await removeRpcFile(publishedCookie)
+      await writeRpcFile(publishedCookie, cookie, 0o600)
+    }
+    return true
+  })
 }
 
 export async function exists(path: string): Promise<boolean> {
@@ -127,7 +285,11 @@ export async function validateConfig(next: NodeConfig): Promise<void> {
       )
   }
   if (!next.prune_seqsigwit && (await hasPrunedStore()))
-    throw new Error(i18n('This store is pruned. Keep pruning on.'))
+    throw new Error(
+      i18n(
+        'This store is pruned. To turn pruning off, schedule Resync from scratch first.',
+      ),
+    )
   if (
     next.only_net.some((net) => !['ipv4', 'ipv6', 'onion', 'i2p'].includes(net))
   )
@@ -139,7 +301,11 @@ export async function validateConfig(next: NodeConfig): Promise<void> {
       i18n('Enable JSON-RPC over TCP before enabling Core-style REST.'),
     )
   if (next.esplora_block_template && !next.esplora_listen)
-    throw new Error(i18n('Enable Esplora before serving its block templates.'))
+    throw new Error(
+      i18n(
+        'Esplora block templates require Esplora. Enable Esplora in Client APIs or turn off Esplora block templates in Mining.',
+      ),
+    )
   if (next.sv2_tp_listen && !next.sv2_tp_authority_sec)
     throw new Error(
       i18n(

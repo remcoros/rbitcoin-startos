@@ -11,6 +11,9 @@ import {
   pendingRecovery,
   nodeArguments,
   ports,
+  rpcCookie,
+  reconcileRpcExports,
+  publishRpcCookie,
   processEnvironment,
   readinessResult,
   readinessMessage,
@@ -21,6 +24,8 @@ import {
 } from './utils'
 
 export const main = sdk.setupMain(async ({ effects }) => {
+  await reconcileRpcExports()
+
   // Process the request before starting the node. Keep it until deletion succeeds.
   const recovery = await pendingRecovery()
   if (recovery !== null) {
@@ -85,6 +90,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
           },
         )
         console.info(i18n('Old chain data removed. Starting rbitcoin...'))
+        await reconcileRpcExports()
       } finally {
         clearInterval(cleanupLog)
       }
@@ -113,8 +119,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
   }
   const config = await nodeConfig.read().const(effects)
   const store = await storeJson.read().const(effects)
+  const cookie = rpcCookie(config, store)
   if (!config || !store) throw new Error(i18n('Configuration is missing.'))
-  if (config.rpc_listen && (!store.rpcPassword || !store.rpcToken))
+  if (config.rpc_listen && cookie === null)
     throw new Error(i18n('Generate RPC credentials first.'))
   await validateConfig(config)
   const network = await resolveNetworking(effects, config, store)
@@ -123,9 +130,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const datadir = sdk.volumes.main.subpath('datadir')
   await fs.mkdir(datadir, { recursive: true, mode: 0o700 })
   await fs.chown(datadir, 10001, 10001)
-  if (config.rpc_listen && store.rpcPassword && store.rpcToken) {
+  if (cookie !== null && store.rpcToken) {
     for (const [name, contents] of [
-      ['rpc.cookie', `rbitcoin:${store.rpcPassword}`],
+      ['rpc.cookie', cookie],
       ['rpc.token', store.rpcToken],
     ]) {
       const path = sdk.volumes.main.subpath(`datadir/${name}`)
@@ -239,6 +246,51 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       requires: ['nocow', 'peer-routing'],
     })
+    .addDaemon('onion-relay', () => {
+      if (!network.incoming) return null
+      // Allow pending handshakes alongside the node's admitted peer slots.
+      const workerLimit = Math.min(config.max_inbound + 16, 2_147_483_647)
+      return {
+        // Stopping this PID namespace also closes all forked forwards.
+        subcontainer: sdk.SubContainer.of(
+          effects,
+          { imageId: 'rbitcoin' },
+          sdk.Mounts.of(),
+          'onion-relay',
+        ),
+        exec: {
+          command: [
+            'socat',
+            `TCP6-LISTEN:${ports.peerOnionRelay},fork,reuseaddr,ipv6only=0,max-children=${workerLimit}`,
+            `TCP4:127.0.0.1:${ports.peerOnion},connect-timeout=5`,
+          ],
+          runAsInit: true,
+        },
+        ready: {
+          display: null,
+          fn: async () => {
+            const listener = await sdk.healthCheck.checkPortListening(
+              effects,
+              ports.peerOnion,
+              {
+                successMessage: 'Onion listener is listening',
+                errorMessage: 'Onion listener is not listening',
+              },
+            )
+            if (listener.result !== 'success') return listener
+            return sdk.healthCheck.checkPortListening(
+              effects,
+              ports.peerOnionRelay,
+              {
+                successMessage: 'Onion relay is listening',
+                errorMessage: 'Onion relay is not listening',
+              },
+            )
+          },
+        },
+        requires: ['node'],
+      }
+    })
     .addHealthCheck('peers', {
       ready: {
         display: i18n('Peers'),
@@ -269,12 +321,24 @@ export const main = sdk.setupMain(async ({ effects }) => {
       requires: [],
     })
     .addHealthCheck('rpc', () =>
-      config.rpc_listen
+      cookie !== null
         ? {
             ready: {
               display: i18n('JSON-RPC'),
               trigger: apiHealthTrigger,
-              fn: () => checkApi('rpc', store.rpcPassword),
+              fn: async () => {
+                const result = await checkApi('rpc', store.rpcPassword)
+                if (result.result !== 'success') return result
+                try {
+                  if (await publishRpcCookie(cookie)) return result
+                } catch (error) {
+                  console.error('Unable to publish the RPC cookie:', error)
+                }
+                return {
+                  result: 'failure',
+                  message: i18n('Health check failed. Check the logs.'),
+                }
+              },
             },
             requires: ['node'],
           }

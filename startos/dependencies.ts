@@ -13,7 +13,7 @@ const tor = sdk.Dependency.optional('tor', {
     icon: 'https://raw.githubusercontent.com/Start9Labs/tor-startos/5ed4b1773efc3410e7089b48db7185230ccae5c1/icon.svg',
   },
   kind: 'running',
-  versionRange: '>=0.4.9.15:1',
+  versionRange: '>=0.4.9.17:4',
   healthChecks: [],
   enabled: async ({ effects }) => {
     const prefs = await storeJson
@@ -34,7 +34,7 @@ const tor = sdk.Dependency.optional('tor', {
     return (
       prefs?.routing === 'tor' ||
       !!selected ||
-      (!!prefs?.incoming && !!slots && publication.onion)
+      (!!prefs?.incoming && !!slots && publication.onions.length > 0)
     )
   },
 })
