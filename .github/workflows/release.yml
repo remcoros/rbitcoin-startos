@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*.*'
+      - '!v*.*-testnet5'
 
 jobs:
   release:
