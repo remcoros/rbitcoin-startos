@@ -179,22 +179,13 @@ export async function resolveNetworking(
     .const()
   const samAddress =
     prefs.outgoingRouting === 'standard' && prefs.i2pEnabled
-      ? await utils.Watchable.combine(
-          effects,
-          [
-            sdk.getStatus(effects, { packageId: 'i2pd' }),
-            sdk.host.getBridgeAddress(effects, {
-              packageId: 'i2pd',
-              hostId: samHostId,
-              internalPort: samPort,
-            }),
-          ],
-          ([status, address]) =>
-            status?.desired.main === 'running' &&
-            status.health.i2pd?.result === 'success'
-              ? address
-              : null,
-        ).const()
+      ? await sdk.host
+          .getBridgeAddress(effects, {
+            packageId: 'i2pd',
+            hostId: samHostId,
+            internalPort: samPort,
+          })
+          .const()
       : null
   const incoming = prefs.acceptIncomingPeers && config.max_inbound > 0
   const { ips, onions } = incoming
@@ -210,6 +201,6 @@ export async function resolveNetworking(
       incoming,
     ),
     incoming,
-    i2pAvailable: samAddress !== null,
+    hasSamBinding: samAddress !== null,
   }
 }

@@ -211,7 +211,7 @@ export async function checkPeers(
   },
   config: import('./fileModels/rbitcoin.conf').NodeConfig,
   prefs: import('./fileModels/store.json').Store,
-  i2pAvailable: boolean,
+  hasSamBinding: boolean,
   initialSyncPeers: ReturnType<typeof observeInitialSyncPeers>,
 ) {
   let ready: Response
@@ -290,14 +290,22 @@ export async function checkPeers(
       incoming,
       outgoing,
     })
+    if (prefs.i2pEnabled && prefs.outgoingRouting === 'standard') {
+      const status = hasSamBinding
+        ? await sdk.getStatus(effects, { packageId: 'i2pd' }).once()
+        : null
+      if (
+        status?.desired.main !== 'running' ||
+        status.health.i2pd?.result !== 'success'
+      )
+        return {
+          result: 'success' as const,
+          message: i18n('${peers}. I2P is unavailable.', { peers: counts }),
+        }
+    }
     return {
       result: 'success' as const,
-      message:
-        prefs.i2pEnabled &&
-        prefs.outgoingRouting === 'standard' &&
-        !i2pAvailable
-          ? i18n('${peers}. I2P is unavailable.', { peers: counts })
-          : counts,
+      message: counts,
     }
   } catch {
     if (reason === 'indexing')

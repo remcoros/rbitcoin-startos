@@ -312,7 +312,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                 sub,
                 config,
                 store,
-                network.i2pAvailable,
+                network.hasSamBinding,
                 initialSyncPeers,
               )
           return result

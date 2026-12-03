@@ -59,8 +59,9 @@ Use **Peer Settings** to choose how rbitcoin connects:
   there is no direct fallback. This setting does not change incoming access.
 - **I2P connections** adds outgoing I2P peers in Standard mode. Install and start
   the I2P service; rbitcoin configures the connection automatically. I2P starts
-  disabled. Its preference is kept while using Through Tor. Activating or
-  restoring I2P may restart rbitcoin. Incoming I2P is not supported.
+  disabled. Its preference is kept while using Through Tor. Installing the I2P
+  service can restart rbitcoin. After a router outage, rbitcoin retries the
+  connection in the background. Incoming I2P is not supported.
 - **Accept incoming peer connections** lets other nodes reach yours. Enable a
   public IP in **Interfaces > P2P** and forward the port shown there on your
   gateway. rbitcoin advertises the enabled public IP and port to direct peers.

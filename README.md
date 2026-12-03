@@ -111,17 +111,15 @@ application. Tor and I2P are optional, dynamically activated networking dependen
   without Tor. The stable SDK bridge fallback keeps proxy routing configured while
   Tor is absent; a failed Tor connection never becomes a direct fallback.
 - `i2pd` supplies its bridge-only SAM endpoint when I2P is enabled in Standard mode.
-  The package waits for the router's `i2pd` health check before configuring SAM.
+  The Peers check reports if the router is unavailable.
   The saved I2P preference is retained while Through Tor is selected.
 
-A dependency declaration reports requirements; it is not a startup gate. When I2P
-is unavailable, the generated runtime config temporarily excludes I2P from the
-selected networks. It never expands a restriction: an I2P-only selection (or only
-manual I2P peers) waits before launching the node. Otherwise permitted connections
-can continue. A change to the effective SAM address/readiness restarts the node
-once to apply or remove I2P. Status changes that leave the effective address
-unchanged do not restart it. Upstream SAM setup can still stall if a ready router
-stops answering its handshake; the package does not patch that behavior.
+A dependency declaration reports requirements; it is not a startup gate. When the
+SAM binding is missing, the runtime config excludes I2P while respecting the
+selected networks. An I2P-only selection or a list of only I2P peers waits
+for the binding before launching the node. A change to the assigned SAM address
+restarts the node to apply the new configuration. With the binding in place,
+rbitcoin handles router outages and reconnects in the background.
 
 ## Network Access and Interfaces
 
@@ -285,7 +283,7 @@ use the health listener, which upstream starts before opening the store.
   It polls every 30 seconds normally and every five seconds when starting or
   failing. Missing required Tor and unavailable optional I2P receive explanations.
 - `peer-routing`: an internal, hidden startup gate for I2P-only configurations
-  without a usable router. The visible Peers check explains the wait.
+  without a SAM binding. The visible Peers check explains the wait.
 - `synchronization`: checks `/readyz` and is displayed as **Readiness**. HTTP success
   reports client readiness without a redundant success message. HTTP 503 reports
   loading with a translated reason for opening, starting, syncing, indexing, stopping,
