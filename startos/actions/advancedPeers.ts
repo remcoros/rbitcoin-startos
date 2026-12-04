@@ -32,7 +32,7 @@ export const advancedPeers = sdk.Action.withInput(
         {
           name: i18n('Manual peers'),
           description: i18n(
-            'Connect to these peers during sync and normal operation. A nearby node can improve initial sync. Leave empty to discover peers automatically. Setting manual peers disables automatic discovery; previously known peers may still be used during initial sync. Include the port. Local nodes require Standard routing.',
+            'Connect to these peers during sync and normal operation. A nearby node can improve initial sync. Leave empty to discover peers automatically. Setting manual peers disables automatic discovery; previously known peers may still be used during initial sync. Include the port. Use :0 for I2P peers. Local nodes require Standard routing.',
           ),
           default: [],
         },

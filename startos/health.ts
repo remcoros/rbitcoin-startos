@@ -201,23 +201,63 @@ async function noOutgoingPeers(
   }
 }
 
+type PeerSubcontainer = {
+  execFail(
+    command: string[],
+    options: { timeout: number },
+  ): Promise<{ stdout: string | Buffer }>
+}
+
 export async function checkPeers(
   effects: import('@start9labs/start-sdk').T.Effects,
-  sub: {
-    execFail(
-      command: string[],
-      options: { timeout: number },
-    ): Promise<{ stdout: string | Buffer }>
-  },
+  sub: PeerSubcontainer,
   config: import('./fileModels/rbitcoin.conf').NodeConfig,
   prefs: import('./fileModels/store.json').Store,
   hasSamBinding: boolean,
   initialSyncPeers: ReturnType<typeof observeInitialSyncPeers>,
 ) {
+  const result = await checkPeerConnections(
+    effects,
+    sub,
+    config,
+    prefs,
+    initialSyncPeers,
+  )
+  if (!prefs.i2pEnabled || prefs.outgoingRouting !== 'standard') return result
+
+  const status = hasSamBinding
+    ? await sdk
+        .getStatus(effects, { packageId: 'i2pd' })
+        .once()
+        .catch(() => undefined)
+    : null
+  if (
+    status === undefined ||
+    (status?.desired.main === 'running' &&
+      !status.error &&
+      status.health.i2pd?.result === 'success')
+  )
+    return result
+
+  return {
+    ...result,
+    message: i18n('I2P is unavailable. Check the I2P service. ${peers}', {
+      peers: result.message,
+    }),
+  }
+}
+
+async function checkPeerConnections(
+  effects: import('@start9labs/start-sdk').T.Effects,
+  sub: PeerSubcontainer,
+  config: import('./fileModels/rbitcoin.conf').NodeConfig,
+  prefs: import('./fileModels/store.json').Store,
+  initialSyncPeers: ReturnType<typeof observeInitialSyncPeers>,
+) {
   let ready: Response
   let reason = ''
   try {
-    // The RPC snapshot excludes fast IBD peers. Check its scope before using it.
+    // RPC sees only some fast-sync peers. Use the progress count during catch-up.
     ready = await fetch(`http://127.0.0.1:${ports.health}/readyz`, {
       signal: timeout(),
     })
@@ -286,26 +326,12 @@ export async function checkPeers(
         }
       return await noOutgoingPeers(effects, config, prefs)
     }
-    const counts = i18n('${incoming} incoming, ${outgoing} outgoing peers', {
-      incoming,
-      outgoing,
-    })
-    if (prefs.i2pEnabled && prefs.outgoingRouting === 'standard') {
-      const status = hasSamBinding
-        ? await sdk.getStatus(effects, { packageId: 'i2pd' }).once()
-        : null
-      if (
-        status?.desired.main !== 'running' ||
-        status.health.i2pd?.result !== 'success'
-      )
-        return {
-          result: 'success' as const,
-          message: i18n('${peers}. I2P is unavailable.', { peers: counts }),
-        }
-    }
     return {
       result: 'success' as const,
-      message: counts,
+      message: i18n('${incoming} incoming, ${outgoing} outgoing peers', {
+        incoming,
+        outgoing,
+      }),
     }
   } catch {
     if (reason === 'indexing')

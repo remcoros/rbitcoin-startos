@@ -40,7 +40,7 @@ const tor = sdk.Dependency.optional('tor', {
 })
 
 const i2pd = sdk.Dependency.optional('i2pd', {
-  description: i18n('Needed for outgoing I2P peer connections.'),
+  description: i18n('Needed for I2P peer connections.'),
   metadata: {
     title: 'I2P',
     icon: 'https://raw.githubusercontent.com/Start9Labs/i2pd-startos/9bf4569008e317030ed9efe840837a1d643ce89a/icon.svg',

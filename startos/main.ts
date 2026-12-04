@@ -83,7 +83,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                 '/data/datadir/.lock',
                 'sh',
                 '-c',
-                'find /data/datadir -mindepth 1 -maxdepth 1 ! -name .lock -exec rm -rf -- {} + && rm /startos/recovery.request',
+                'find /data/datadir -mindepth 1 -maxdepth 1 ! -name .lock ! -name i2p -exec rm -rf -- {} + && rm /startos/recovery.request',
               ],
               { user: 'root', timeout: null },
             )
