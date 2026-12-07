@@ -36,7 +36,9 @@ services can use the RPC cookie once the **JSON-RPC** health check passes.
 Use **Electrum** for compatible wallets. Use a `tcp://` address for plaintext or an
 `ssl://` address for the StartOS TLS connection. Wallet address history needs the
 address-history index. **Esplora** is a REST API for compatible clients, without a
-bundled block explorer website.
+bundled block explorer website. During initial sync, both wait for the chain to
+reach the minimum required work and for the address-history index to catch up if
+you enabled it.
 
 The **Health** interface provides `/healthz`, `/readyz`, and `/progress`.
 Enable metrics in **Client APIs** to add Prometheus `/metrics`. Esplora,
