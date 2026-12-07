@@ -299,7 +299,9 @@ every 60 seconds while healthy. The first five use
 API requests. Stratum checks only that its TCP listener accepts connections;
 it does not verify a Noise handshake or template delivery. The readiness check
 shows upstream rebuild stages and percentages when available. A responsive API
-can be available before the node is fully synchronized. An unavailable API reports
+can be available before the node is fully synchronized. Electrum and Esplora
+bind after catch-up once tip work meets the upstream mainnet minimum and the
+address-history index has caught up if enabled. An unavailable API reports
 loading with a waiting clock during initial sync or while the node is otherwise
 not ready. Readiness keeps its spinner while syncing or rebuilding. If the node
 is ready, the check reports a failure and points to the logs. Health messages omit
