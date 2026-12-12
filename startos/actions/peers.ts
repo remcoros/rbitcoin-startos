@@ -1,7 +1,7 @@
 import { sdk } from '../sdk'
 import { i18n } from '../i18n'
 import { nodeConfig } from '../fileModels/rbitcoin.conf'
-import { storeJson } from '../fileModels/store.json'
+import { defaultOutgoingRouting, storeJson } from '../fileModels/store.json'
 import { validateNetworkSettings } from '../networking'
 
 const { InputSpec, Value } = sdk
@@ -21,7 +21,7 @@ export const peers = sdk.Action.withInput(
       description: i18n(
         'Standard connects directly to IPv4 and IPv6 peers and uses Tor for onion peers. Through Tor routes IPv4, IPv6, and onion peer connections through Tor, with no direct fallback. Incoming access is configured separately.',
       ),
-      default: 'standard',
+      default: defaultOutgoingRouting,
       values: { standard: i18n('Standard'), tor: i18n('Through Tor') },
     }),
     acceptIncomingPeers: Value.toggle({
@@ -41,7 +41,7 @@ export const peers = sdk.Action.withInput(
       disabled:
         (prefill?.outgoingRouting ??
           (await storeJson.read().once())?.outgoingRouting ??
-          'standard') === 'tor'
+          defaultOutgoingRouting) === 'tor'
           ? i18n(
               'I2P is available with Standard routing. Your preference is kept.',
             )

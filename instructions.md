@@ -52,6 +52,9 @@ logs.
 
 ### Peer connections
 
+New installations use **Through Tor** by default so your node can broadcast
+transactions without onion peers. This setting requires **Tor** to be running.
+
 Use **Peer Settings** to choose how rbitcoin connects:
 
 - **Standard** connects directly to IPv4 and IPv6 peers. Onion peers use the Tor

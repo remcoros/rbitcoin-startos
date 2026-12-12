@@ -181,9 +181,13 @@ Any service connecting to bridge port 18355 takes the same path and reaches
 rbitcoin with a loopback source. `getpeerinfo` reports that TCP source as `ipv4`
 and shows `127.0.0.1:18354` in `addrbind`.
 
+New installs default to **Through Tor** so rbitcoin can broadcast local
+transactions to known IP peers. Standard routing requires an onion peer for
+local broadcasts, and the default Testnet5 peer list contains no onion addresses.
+
 Standard routing uses direct IP connections and the Tor service for onion peers.
 Through Tor sets the general SOCKS proxy as well, preserving SOCKS credential
-randomization and routing hostname resolution through the proxy. It disables I2P;
+randomization and routing hostname resolution through the proxy. It disables I2P.
 Testnet5 has no upstream seeds. The package starts with two public Testnet5
 peers, `lapis.erisian.com.au:18353` and `tn5.21m.dev:18353`. Operators can
 replace them under **Advanced Peer Settings**. Keep at least one Testnet5 peer
