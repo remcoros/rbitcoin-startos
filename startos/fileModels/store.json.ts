@@ -1,8 +1,10 @@
 import { FileHelper, z } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
 
+export const defaultOutgoingRouting = 'tor'
+
 export const storeShape = z.looseObject({
-  outgoingRouting: z.enum(['standard', 'tor']).default('standard'),
+  outgoingRouting: z.enum(['standard', 'tor']).default(defaultOutgoingRouting),
   i2pEnabled: z.boolean().default(false),
   acceptIncomingPeers: z.boolean().default(true),
   rpcPassword: z.string().nullable().catch(null),
