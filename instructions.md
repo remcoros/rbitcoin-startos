@@ -87,9 +87,13 @@ A clock on an API check means that API is waiting for the node to finish startin
 or syncing. **Readiness** shows a spinner and progress while syncing. I2P-only
 settings wait for I2P rather than switching to another network.
 
-Use **API limits** for advanced client limits. Fees use sat/vB; the witness cache
-uses MiB. Saving settings restarts a running node. API call logging includes wallet
-requests and has no size limit.
+Use **API limits** for advanced client limits. Electrum and Esplora can reject
+large address history requests when the transaction or output count exceeds
+the limit. If a request you need exceeds it, raise **Unpaged history limit**.
+Larger requests can use more memory.
+
+Fees use sat/vB and the witness cache uses MiB. Saving settings restarts a running
+node. API call logging includes wallet requests and has no size limit.
 
 If you publish P2P through a tunnel to keep your home IP private, route the node's
 outbound connections through that tunnel too, or choose Through Tor. Otherwise
