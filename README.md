@@ -251,7 +251,7 @@ substantial work.
 | `mempool` | Weight budget, expiry, persistence, blocks-only mode, and minimum relay fee. The UI uses MWU, hours, and sat/vB; the relay fee defaults to 0.1 sat/vB. Configuration retains upstream units. |
 | `permissions` | IP/CIDR permission grants for specific peers. An empty list means no grants. |
 | `apis` | Optional RPC, Electrum, Esplora, and metrics. Core REST appears only under enabled RPC. Enabling an API adds its interface; disabling it removes it. |
-| `apis-limits` | Advanced API concurrency, subscription and history limits, shown only for enabled client APIs. RPC uses a positive count; disk reads offer Automatic or Custom. |
+| `apis-limits` | Advanced API concurrency, subscription and history limits, shown only for enabled client APIs. The unpaged history limit checks paying transactions, matching outputs, and the total output count of each paying transaction. The queue threshold counts paying transactions and matching outputs. RPC requires a positive count. Disk reads offer Automatic or Custom. |
 | `mining` | Minimum template fee, optional Esplora templates, and Stratum v2. The template fee defaults to 0.001 sat/vB. Fee entry converts exactly to upstream BTC/kvB. Enabling Stratum v2 reveals its required authority key; disabling it retains that key. |
 | `node-logging` | Log level and optional API call log. API logging records wallet requests and has no package-provided rotation. |
 | `view-rpc-credentials` | Returns saved credentials without changing them; disabled until both exist. |
