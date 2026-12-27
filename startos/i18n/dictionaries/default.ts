@@ -244,7 +244,7 @@ const dict = {
   'Maximum concurrent requests.': 268,
   'Unpaged history limit': 269,
   '0 removes the limit for unpaged queries.': 270,
-  '0 disables queueing.': 271,
+  'Queues a history query when its transaction count or decoded output count exceeds this value. 0 disables history queueing.': 271,
   Custom: 272,
   'Concurrent reads': 273,
   '0 includes all outputs.': 274,

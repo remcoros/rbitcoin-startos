@@ -90,7 +90,9 @@ settings wait for I2P rather than switching to another network.
 Use **API limits** for advanced client limits. Electrum and Esplora can reject
 large address history requests when the transaction or output count exceeds
 the limit. If a request you need exceeds it, raise **Unpaged history limit**.
-Larger requests can use more memory.
+Larger requests can use more memory. **Queue history queries above** makes
+history requests run one at a time when they exceed the threshold for
+transactions or outputs processed.
 
 Fees use sat/vB and the witness cache uses MiB. Saving settings restarts a running
 node. API call logging includes wallet requests and has no size limit.
