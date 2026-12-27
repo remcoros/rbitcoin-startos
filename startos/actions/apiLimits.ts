@@ -60,8 +60,9 @@ export const apiLimits = sdk.Action.withInput(
       }),
       heavy_sh_creates: Value.number({
         name: i18n('Queue history queries above'),
-        description: i18n('0 disables queueing.'),
-        units: i18n('outputs'),
+        description: i18n(
+          'Queues a history query when its transaction count or decoded output count exceeds this value. 0 disables history queueing.',
+        ),
         required: true,
         default: 10000,
         min: 0,
