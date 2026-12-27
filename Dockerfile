@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.6
 
-FROM ghcr.io/rbitcoin-org/rbitcoin:0.10.4@sha256:0e6daa12f8e238b4cddef18965229afa42528993b7892482eec51413fc40e18b AS upstream
+FROM ghcr.io/rbitcoin-org/rbitcoin:0.10.5@sha256:2c6b086ee955523f8577681e591c9833207dfb78a55ca0872d808811c00878e8 AS upstream
 
 FROM alpine:3.24.4@sha256:93b41ef40b1677fce8fcc64ff4af09daddfacf5040afde618bc46c1e2d1cc7d4
 
