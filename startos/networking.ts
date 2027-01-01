@@ -174,23 +174,37 @@ export async function resolveNetworking(
   prefs: Store,
 ) {
   validateNetworkSettings(config, prefs)
-  const torAddress = await sdk.host
-    .getBridgeAddress(effects, {
-      packageId: 'tor',
-      hostId: socksHostId,
-      internalPort: socksPort,
-      fallbackPort: socksPort,
-    })
-    .const()
+  const bridgeIp = await sdk.getOsIp(effects)
+  const bridgeHost = isIP(bridgeIp) === 6 ? `[${bridgeIp}]` : bridgeIp
+  // rbitcoin accepts numeric proxy and SAM sockets. Compare the mapped address
+  // so a Tor binding on the fallback port does not cause a restart.
+  const numericAddress = (address: string) =>
+    address.replace(/^startos\.internal:/, `${bridgeHost}:`)
+  const torAddress = await utils.Watchable.combine(
+    effects,
+    [
+      sdk.host.getBridgeAddress(effects, {
+        packageId: 'tor',
+        hostId: socksHostId,
+        internalPort: socksPort,
+        fallbackPort: socksPort,
+      }),
+    ],
+    ([address]) => numericAddress(address),
+  ).const()
   const samAddress =
     prefs.outgoingRouting === 'standard' && prefs.i2pEnabled
-      ? await sdk.host
-          .getBridgeAddress(effects, {
-            packageId: 'i2pd',
-            hostId: samHostId,
-            internalPort: samPort,
-          })
-          .const()
+      ? await utils.Watchable.combine(
+          effects,
+          [
+            sdk.host.getBridgeAddress(effects, {
+              packageId: 'i2pd',
+              hostId: samHostId,
+              internalPort: samPort,
+            }),
+          ],
+          ([address]) => (address === null ? null : numericAddress(address)),
+        ).const()
       : null
   const incoming = prefs.acceptIncomingPeers && config.max_inbound > 0
   const { ips, onions } = incoming

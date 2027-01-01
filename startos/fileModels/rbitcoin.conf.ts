@@ -113,7 +113,7 @@ export function parseConfig(raw: string): unknown {
   return values
 }
 
-export function serializeConfig(values: NodeConfig): string {
+export function serializeConfig(values: Record<string, unknown>): string {
   const lines: string[] = ['network=mainnet']
   for (const [key, value] of Object.entries(values)) {
     if (key === 'network') continue

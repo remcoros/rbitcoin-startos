@@ -1,73 +1,46 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
-import { nodeConfig } from '../fileModels/rbitcoin.conf'
 
 export const current = VersionInfo.of({
-  version: '0.10.99:1',
+  version: '0.11.0:0',
   releaseNotes: {
-    en_US: `- Enable **Accept incoming I2P connections** in **Peer Settings** to let peers reach your node at a persistent I2P address. Saved manual I2P peers are updated to use port 0.
-- Automatic outgoing peer selection gives each available network a chance.
-- \`getpeerinfo\` reports incoming peers on the dedicated Tor listener as \`onion\`.
-- The node limits excessive P2P handshake traffic. RPC and REST block reads by hash stay tied to the requested block during a chain reorganization.
+    en_US: `- Update to [rbitcoin 0.11.0](https://github.com/rbitcoin-org/rbitcoin/releases/tag/v0.11.0) from the official release image. The node syncs faster and improves compatibility with Lightning and Electrum clients.
+- Enable **Accept incoming I2P connections** in **Peer Settings** to let peers reach your node at a persistent I2P address. Saved manual I2P peers use port 0. Incoming peers on the dedicated Tor listener appear as \`onion\` in \`getpeerinfo\`.
+- Requires StartOS 0.4.3 or later.
 
 **Before upgrading**
 
-Keep a separate copy or snapshot of the data directory if you need to roll back. This update cannot be downgraded in place. A regular StartOS backup excludes chain data and indexes.
-
-[Upstream release notes](https://github.com/rbitcoin-org/rbitcoin/releases)`,
-    es_ES: `- Activa **Aceptar conexiones I2P entrantes** en **Ajustes de pares** para que otros pares puedan acceder a tu nodo mediante una dirección I2P persistente. Los pares I2P guardados manualmente se actualizan para usar el puerto 0.
-- Al elegir pares para conexiones salientes automáticas, se tiene en cuenta cada red disponible.
-- \`getpeerinfo\` indica \`onion\` para los pares que se conectan al puerto de escucha dedicado a Tor.
-- El nodo limita el tráfico excesivo durante el inicio de las conexiones P2P. Las consultas de bloques por hash mediante RPC y REST siguen vinculadas al bloque solicitado durante una reorganización de la cadena.
+rbitcoin keeps the existing 0.10 chain store. StartOS blocks in-place downgrades: 0.10 cannot use the updated pruned data or a newly written address index. A regular StartOS backup excludes chain data and indexes. See the [upstream upgrade guide](https://github.com/rbitcoin-org/rbitcoin/blob/v0.11.0/docs/operator/setup.md#upgrade-from-010) for configuration changes and address-index guidance.`,
+    es_ES: `- Actualización a [rbitcoin 0.11.0](https://github.com/rbitcoin-org/rbitcoin/releases/tag/v0.11.0) con la imagen oficial. El nodo se sincroniza más rápido y mejora la compatibilidad con los clientes Lightning y Electrum.
+- Activa **Aceptar conexiones I2P entrantes** en **Ajustes de pares** para que otros pares puedan acceder a tu nodo mediante una dirección I2P persistente. Los pares I2P guardados manualmente usan el puerto 0. Los pares que se conectan por el puerto dedicado a Tor aparecen como \`onion\` en \`getpeerinfo\`.
+- Requiere StartOS 0.4.3 o posterior.
 
 **Antes de actualizar**
 
-Guarda una copia separada o una instantánea del directorio de datos si necesitas volver a la versión anterior. Esta actualización no se puede revertir sobre el mismo directorio. Una copia de seguridad normal de StartOS omite los datos de la cadena y los índices.
-
-[Notas de la versión de rbitcoin](https://github.com/rbitcoin-org/rbitcoin/releases)`,
-    de_DE: `- Aktiviere **Eingehende I2P-Verbindungen zulassen** in den **Peer-Einstellungen**, damit Peers deinen Knoten unter einer dauerhaften I2P-Adresse erreichen können. Gespeicherte manuelle I2P-Peers werden auf Port 0 umgestellt.
-- Bei der automatischen Auswahl ausgehender Peers wird jedes verfügbare Netzwerk berücksichtigt.
-- \`getpeerinfo\` meldet eingehende Peers am separaten Tor-Listener als \`onion\`.
-- Der Knoten begrenzt übermäßigen Datenverkehr beim P2P-Verbindungsaufbau. Blockabfragen per Hash über RPC und REST bleiben auch bei einer Reorganisation der Kette an den angeforderten Block gebunden.
+rbitcoin conserva los datos de la cadena de 0.10. StartOS impide volver a la versión anterior sobre el mismo directorio: 0.10 no puede usar los datos podados actualizados ni un índice de direcciones recién escrito. Una copia de seguridad normal de StartOS omite los datos de la cadena y los índices. Consulta la [guía de actualización de rbitcoin](https://github.com/rbitcoin-org/rbitcoin/blob/v0.11.0/docs/operator/setup.md#upgrade-from-010) para ver los cambios de configuración y las indicaciones sobre el índice de direcciones.`,
+    de_DE: `- Update auf [rbitcoin 0.11.0](https://github.com/rbitcoin-org/rbitcoin/releases/tag/v0.11.0) mit dem offiziellen Release-Image. Der Knoten synchronisiert schneller und ist besser mit Lightning- und Electrum-Clients kompatibel.
+- Aktiviere **Eingehende I2P-Verbindungen zulassen** in den **Peer-Einstellungen**, damit Peers deinen Knoten unter einer dauerhaften I2P-Adresse erreichen können. Gespeicherte manuelle I2P-Peers verwenden Port 0. \`getpeerinfo\` meldet eingehende Peers am separaten Tor-Listener als \`onion\`.
+- Erfordert StartOS 0.4.3 oder neuer.
 
 **Vor dem Update**
 
-Erstelle eine separate Kopie oder einen Snapshot des Datenverzeichnisses, falls du zur vorherigen Version zurückkehren möchtest. Ein Downgrade mit demselben Datenverzeichnis ist nicht möglich. Eine reguläre StartOS-Sicherung enthält keine Kettendaten oder Indizes.
-
-[Versionshinweise von rbitcoin](https://github.com/rbitcoin-org/rbitcoin/releases)`,
-    pl_PL: `- Włącz **Zezwalaj na przychodzące połączenia I2P** w sekcji **Ustawienia peerów**, aby inne węzły mogły dotrzeć do Twojego węzła pod stałym adresem I2P. Port w zapisanych ręcznie adresach peerów I2P jest zmieniany na 0.
-- Przy automatycznym wyborze peerów do połączeń wychodzących uwzględniana jest każda dostępna sieć.
-- \`getpeerinfo\` oznacza jako \`onion\` peery łączące się przez dedykowany port nasłuchu Tor.
-- Węzeł ogranicza nadmierny ruch podczas nawiązywania połączeń P2P. Zapytania RPC i REST o blok wskazany skrótem pozostają związane z żądanym blokiem podczas reorganizacji łańcucha.
+rbitcoin behält die Kettendaten aus 0.10. StartOS blockiert ein Downgrade mit demselben Datenverzeichnis: 0.10 kann weder die aktualisierten beschnittenen Daten noch einen neu geschriebenen Adressindex verwenden. Eine reguläre StartOS-Sicherung enthält keine Kettendaten oder Indizes. Hinweise zu Konfigurationsänderungen und zum Adressindex findest du in der [Update-Anleitung von rbitcoin](https://github.com/rbitcoin-org/rbitcoin/blob/v0.11.0/docs/operator/setup.md#upgrade-from-010).`,
+    pl_PL: `- Aktualizacja do [rbitcoin 0.11.0](https://github.com/rbitcoin-org/rbitcoin/releases/tag/v0.11.0) z oficjalnego obrazu. Węzeł synchronizuje się szybciej i lepiej współpracuje z klientami Lightning oraz Electrum.
+- Włącz **Zezwalaj na przychodzące połączenia I2P** w sekcji **Ustawienia peerów**, aby inne węzły mogły dotrzeć do Twojego węzła pod stałym adresem I2P. Zapisane ręcznie adresy peerów I2P używają portu 0. \`getpeerinfo\` oznacza jako \`onion\` peery łączące się przez dedykowany port nasłuchu Tor.
+- Wymaga StartOS 0.4.3 lub nowszego.
 
 **Przed aktualizacją**
 
-Zachowaj osobną kopię lub migawkę katalogu danych, jeśli chcesz móc wrócić do wcześniejszej wersji. Powrót z użyciem tego samego katalogu danych jest niemożliwy. Standardowa kopia zapasowa StartOS pomija dane łańcucha i indeksy.
-
-[Informacje o wydaniach rbitcoin](https://github.com/rbitcoin-org/rbitcoin/releases)`,
-    fr_FR: `- Activez **Accepter les connexions I2P entrantes** dans les **Réglages des pairs** pour que les pairs puissent joindre votre nœud à une adresse I2P persistante. Les pairs I2P enregistrés manuellement sont mis à jour pour utiliser le port 0.
-- La sélection automatique des pairs sortants tient compte de chaque réseau disponible.
-- \`getpeerinfo\` indique \`onion\` pour les pairs qui se connectent au port d’écoute dédié à Tor.
-- Le nœud limite le trafic excessif lors de l’établissement des connexions P2P. Les lectures de blocs par hachage via RPC et REST restent liées au bloc demandé lors d’une réorganisation de la chaîne.
+rbitcoin zachowuje dane łańcucha z wersji 0.10. StartOS blokuje powrót do poprzedniej wersji na tym samym katalogu danych: 0.10 nie obsługuje zaktualizowanych przyciętych danych ani nowo zapisanego indeksu adresów. Standardowa kopia zapasowa StartOS pomija dane łańcucha i indeksy. Zmiany konfiguracji i wskazówki dotyczące indeksu adresów znajdziesz w [przewodniku aktualizacji rbitcoin](https://github.com/rbitcoin-org/rbitcoin/blob/v0.11.0/docs/operator/setup.md#upgrade-from-010).`,
+    fr_FR: `- Mise à jour vers [rbitcoin 0.11.0](https://github.com/rbitcoin-org/rbitcoin/releases/tag/v0.11.0) avec l’image officielle. Le nœud se synchronise plus vite et améliore sa compatibilité avec les clients Lightning et Electrum.
+- Activez **Accepter les connexions I2P entrantes** dans les **Réglages des pairs** pour que les pairs puissent joindre votre nœud à une adresse I2P persistante. Les pairs I2P enregistrés manuellement utilisent le port 0. \`getpeerinfo\` indique \`onion\` pour les pairs qui se connectent au port d’écoute dédié à Tor.
+- Nécessite StartOS 0.4.3 ou une version ultérieure.
 
 **Avant la mise à jour**
 
-Conservez une copie distincte ou un instantané du répertoire de données si vous devez revenir à une version précédente. Le retour en arrière avec le même répertoire de données est impossible. Une sauvegarde StartOS standard exclut les données de la chaîne et les index.
-
-[Notes de version de rbitcoin](https://github.com/rbitcoin-org/rbitcoin/releases)`,
+rbitcoin conserve les données de chaîne de la version 0.10. StartOS bloque le retour à l’ancienne version avec le même répertoire de données : la version 0.10 ne peut pas utiliser les données élaguées mises à jour ni un index d’adresses nouvellement écrit. Une sauvegarde StartOS standard exclut les données de la chaîne et les index. Consultez le [guide de mise à jour de rbitcoin](https://github.com/rbitcoin-org/rbitcoin/blob/v0.11.0/docs/operator/setup.md#upgrade-from-010) pour les changements de configuration et les conseils sur l’index d’adresses.`,
   },
   migrations: {
-    up: async ({ effects }) => {
-      await nodeConfig.update(
-        effects,
-        (config) =>
-          config && {
-            ...config,
-            connect: config.connect.map((peer) =>
-              peer.replace(/^([a-z2-7]{52}\.b32\.i2p):[0-9]+$/i, '$1:0'),
-            ),
-          },
-      )
-    },
+    up: async () => {},
     down: IMPOSSIBLE,
   },
 })

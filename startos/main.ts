@@ -52,13 +52,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
       }
       const mounts = sdk.Mounts.of()
         .mountVolume({
-          volumeId: 'main',
+          volume: sdk.volumes.main,
           subpath: null,
           mountpoint: '/data',
           readonly: false,
         })
         .mountVolume({
-          volumeId: 'startos',
+          volume: sdk.volumes.startos,
           subpath: null,
           mountpoint: '/startos',
           readonly: false,
@@ -142,7 +142,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     }
   }
   const mounts = sdk.Mounts.of().mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: null,
     mountpoint: '/data',
     readonly: false,

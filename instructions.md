@@ -152,12 +152,13 @@ peer connections, not an OS-level firewall against advanced administrative RPC
 commands. Peer permission grants refer to the address the node
 actually sees, which may be a gateway/proxy address for forwarded connections.
 
-Backups preserve your settings, RPC credentials, and I2P address. When you restore
-a backup made by this version onto an empty data volume, rbitcoin downloads and validates
-the chain and rebuilds the indexes you enabled. Allow time and disk space for
-initial synchronization. If you restore onto an existing pruned store, pruning
-stays enabled. Check **Storage and pruning** if StartOS prompts you to review the
-restored settings.
+Backups preserve your settings, RPC credentials, and I2P address. Backup and
+restore skip the chain data and indexes. On an empty data volume, rbitcoin
+downloads and validates the chain and rebuilds the indexes you enabled. Allow
+time and disk space for initial synchronization. On an existing data volume,
+restore keeps the chain store and any files absent from the backup. If the
+store is pruned, pruning stays enabled. Check **Storage and pruning** if StartOS
+prompts you to review the restored settings.
 
 ## Documentation
 

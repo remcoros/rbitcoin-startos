@@ -25,17 +25,6 @@
    require separate authorization and sufficient storage. Record the observed testing
    boundary in the handoff; package checks alone do not prove runtime compatibility.
 
-For local `master` test builds, resolve `refs/heads/master` from the official rbitcoin
-repository. Set the commit in the `Dockerfile` source archive URL and update
-`ADD --checksum` with the SHA-256 of that archive. Check the upstream workspace
-version in `Cargo.toml` and use it in `startos/versions/current.ts`. If the
-compiler in `rust-toolchain.toml` changes, pin the matching Alpine builder image
-by its multi-platform digest. Build an x86 test package with:
-
-```sh
-npm_config_allow_git=all make x86 VARIANT=master
-```
-
 The final Alpine base supplies GNU `find` and e2fsprogs `chattr` in the node image.
 To update it, check Alpine's current stable release, resolve its official image tag
 to a multi-platform digest, verify Linux amd64 and arm64, and update the Alpine

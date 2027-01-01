@@ -29,9 +29,9 @@ optional client APIs, indexes, and mining templates.
 
 ## Image and Container Runtime
 
-The runtime image combines the upstream rbitcoin node and CLI with a pinned
-Alpine base that supplies GNU `find`, e2fsprogs `chattr`, and `socat`.
-The build source and runtime base are pinned in [`Dockerfile`](./Dockerfile).
+The runtime image copies the node and CLI from the official rbitcoin release
+image into a pinned Alpine base that supplies GNU `find`, e2fsprogs `chattr`,
+and `socat`. Both image digests are pinned in [`Dockerfile`](./Dockerfile).
 The entrypoint runs with UID/GID `10001:10001` and working directory `/data`
 on x86_64 and aarch64.
 
@@ -150,10 +150,10 @@ external port, 8333. A historical mapping on another external port can move to
 | --- | --- | --- | --- |
 | `peer` | p2p | 8333 | Raw Bitcoin P2P; enabled when listening is on and inbound slots are nonzero |
 | `rpc` | api | 8332 | HTTP JSON-RPC with Basic/Bearer authentication and a StartOS TLS binding; initially disabled |
-| `electrum` | api | 50001 | Raw TCP plus StartOS TLS, preferring external 50002 for TLS; initially disabled |
+| `electrum` | api | 50001 | IPv4 and IPv6 TCP plus StartOS TLS, preferring external 50002 for TLS; initially disabled |
 | `esplora` | api | 3000 | Unauthenticated HTTP REST plus StartOS TLS; initially disabled |
 | `health` | api | 9332 | Unauthenticated `/healthz`, `/readyz`, `/progress`, and optional `/metrics`; HTTP plus StartOS TLS |
-| `sv2` | api | 8442 | Stratum v2 Noise protocol; initially disabled |
+| `sv2` | api | 8442 | Stratum v2 Noise protocol over IPv4 and IPv6 TCP; initially disabled |
 
 Peer permission grants use IP addresses or CIDR ranges. Supported names are
 `bloomfilter`/`bloom`, `noban`, `forcerelay`, `mempool`, `download`, `all`, `relay`,
@@ -330,18 +330,18 @@ the stored blocks, the check falls back to **Syncing...**.
 Backups preserve settings, RPC credentials, peer records, the persisted mempool,
 and the I2P destination key at `main/datadir/i2p/p2p.priv`. StartOS stops the
 service during backup and syncs `main` and `startos`
-incrementally. The current backup omits `main/datadir/store/`, which holds the
-chain, chainstate, and indexes. The next backup on the same target removes any
-older copy of the store from that target's current backup. StartOS restores
-each backup with its saved package version. An older backup that includes a
-store restores it before you upgrade the package.
+incrementally. This package skips `main/datadir/store/`, which holds the chain,
+chainstate, and indexes, during both backup and restore. A new backup removes
+any stale copy of the store from the target it updates. StartOS runs the
+package saved in each backup at restore time. Older backups follow the restore
+policy of the package they contain.
 
-On a fresh restore of a current backup, rbitcoin downloads and validates the
-chain and rebuilds the configured indexes. A restore onto an existing volume
-retains its store. If that store is pruned and the restored settings have
-pruning off, the package enables pruning and prompts you to review **Storage
-and pruning**. Startup regenerates the runtime configuration and the cookie on
-the unbacked-up `public` volume.
+A restore onto an empty volume downloads and validates the chain and
+rebuilds the configured indexes. A restore onto an existing `main` volume
+overwrites files from the backup and keeps other files, including its chain
+store. If that store is pruned and the restored settings have pruning off, the
+package enables pruning and prompts you to review **Storage and pruning**.
+Startup regenerates the runtime configuration and cookie on the `public` volume.
 
 ## Limitations and Differences
 
@@ -353,6 +353,9 @@ operator choice.
 - Optional APIs and indexes are initially disabled. There is no graphical wallet or
   block explorer frontend, no wallet/private-key RPC, and no complete Bitcoin Core RPC
   compatibility claim.
+- Electrum and Esplora each apply upstream's limit of 16 simultaneous connections
+  per source. Clients behind the same NAT or non-loopback forwarder can share
+  that limit.
 - Use the StartOS Tor service for Tor publication. Native I2P reception is for
   Bitcoin peer connections. Electrum and Esplora use their StartOS interfaces.
   Manual peers support local IBD sources but are not persistent additive peers
