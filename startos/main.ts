@@ -52,13 +52,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
       }
       const mounts = sdk.Mounts.of()
         .mountVolume({
-          volumeId: 'main',
+          volume: sdk.volumes.main,
           subpath: null,
           mountpoint: '/data',
           readonly: false,
         })
         .mountVolume({
-          volumeId: 'startos',
+          volume: sdk.volumes.startos,
           subpath: null,
           mountpoint: '/startos',
           readonly: false,
@@ -83,7 +83,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                 '/data/datadir/.lock',
                 'sh',
                 '-c',
-                'find /data/datadir -mindepth 1 -maxdepth 1 ! -name .lock -exec rm -rf -- {} + && rm /startos/recovery.request',
+                'find /data/datadir -mindepth 1 -maxdepth 1 ! -name .lock ! -name i2p -exec rm -rf -- {} + && rm /startos/recovery.request',
               ],
               { user: 'root', timeout: null },
             )
@@ -142,7 +142,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     }
   }
   const mounts = sdk.Mounts.of().mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: null,
     mountpoint: '/data',
     readonly: false,
@@ -312,7 +312,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
                 sub,
                 config,
                 store,
-                network.i2pAvailable,
+                network.hasSamBinding,
                 initialSyncPeers,
               )
           return result

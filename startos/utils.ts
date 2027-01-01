@@ -350,7 +350,12 @@ export function runtimeConfig(
       Object.hasOwn(configShape.shape, key),
     ),
   )
-  return serializeConfig({ ...configShape.parse(supported), ...network })
+  return serializeConfig({
+    ...configShape.parse(supported),
+    electrum_listen: config.electrum_listen ? `[::]:${ports.electrum}` : null,
+    sv2_tp_listen: config.sv2_tp_listen ? `[::]:${ports.sv2}` : null,
+    ...network,
+  })
 }
 
 export function nodeArguments(config: NodeConfig): string[] {
@@ -433,6 +438,8 @@ export function mibToBytes(value: number): number {
     throw new Error(i18n('Enter a cache size in whole bytes.'))
   return bytes
 }
+
+export const maxFeeSatVb = 2_100_000_000_000
 
 export function feeToSatVb(value: string): string {
   const [whole, fraction = ''] = value.split('.')

@@ -25,9 +25,9 @@ export const peers = sdk.Action.withInput(
       values: { standard: i18n('Standard'), tor: i18n('Through Tor') },
     }),
     acceptIncomingPeers: Value.toggle({
-      name: i18n('Accept incoming peer connections'),
+      name: i18n('Accept incoming IP and Tor connections'),
       description: i18n(
-        'Let other Bitcoin peers connect to your node. Publish addresses using the P2P interface in StartOS.',
+        'Let IPv4, IPv6, and Tor peers connect to your node. Publish addresses using the P2P interface in StartOS.',
       ),
       default: true,
     }),
@@ -35,7 +35,7 @@ export const peers = sdk.Action.withInput(
     i2pEnabled: Value.dynamicToggle(async ({ prefill }) => ({
       name: i18n('I2P connections'),
       description: i18n(
-        'Also connect to peers over I2P in Standard mode. Requires the I2P service. The preference is kept while using Through Tor. Enabling or restoring I2P may restart rbitcoin.',
+        'Use I2P in Standard mode. Requires the I2P service. Your I2P settings are kept while using Through Tor. Enabling or restoring I2P may restart rbitcoin.',
       ),
       default: false,
       disabled:
@@ -47,6 +47,13 @@ export const peers = sdk.Action.withInput(
             )
           : false,
     })),
+    i2pAcceptIncoming: Value.toggle({
+      name: i18n('Accept incoming I2P connections'),
+      description: i18n(
+        'Let peers reach your node at a persistent I2P address. Requires I2P in Standard mode and at least one incoming peer slot.',
+      ),
+      default: false,
+    }),
   })),
   async () => {
     const value = await storeJson.read().once()
@@ -54,6 +61,7 @@ export const peers = sdk.Action.withInput(
       ? {
           outgoingRouting: value.outgoingRouting,
           i2pEnabled: value.i2pEnabled,
+          i2pAcceptIncoming: value.i2pAcceptIncoming,
           acceptIncomingPeers: value.acceptIncomingPeers,
         }
       : {}

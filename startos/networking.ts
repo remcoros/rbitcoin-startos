@@ -37,7 +37,7 @@ export function peerPublication(effects: T.Effects) {
 
 function manualPeer(value: string) {
   const match = /^(?:\[([^\]]+)\]|([^:\s/]+)):([0-9]+)$/.exec(value)
-  if (!match || +match[3] < 1 || +match[3] > 65535)
+  if (!match || +match[3] > 65535)
     throw new Error(
       i18n(
         'Enter a peer as host:port or [IPv6]:port, without a protocol scheme.',
@@ -45,7 +45,8 @@ function manualPeer(value: string) {
     )
   const host = (match[1] || match[2]).toLowerCase()
   const ip = isIP(host)
-  if (match[1] && ip !== 6)
+  const i2p = host.endsWith('.i2p')
+  if ((match[1] && ip !== 6) || (+match[3] === 0 && !i2p))
     throw new Error(
       i18n(
         'Enter a peer as host:port or [IPv6]:port, without a protocol scheme.',
@@ -59,8 +60,11 @@ function manualPeer(value: string) {
     )
   if (host.endsWith('.onion') && !/^[a-z2-7]{56}\.onion$/.test(host))
     throw new Error(i18n('Use a valid v3 onion address for this peer.'))
-  if (host.endsWith('.i2p') && !/^[a-z2-7]{52}\.b32\.i2p$/.test(host))
-    throw new Error(i18n('Use a valid .b32.i2p address for this peer.'))
+  if (i2p) {
+    if (!/^[a-z2-7]{52}\.b32\.i2p$/.test(host))
+      throw new Error(i18n('Use a valid .b32.i2p address for this peer.'))
+    if (+match[3] !== 0) throw new Error(i18n('Use port 0 for I2P peers.'))
+  }
   return { host, ip }
 }
 
@@ -152,7 +156,8 @@ export function managedNetworkConfig(
       proxy_randomize: true,
       only_net: effective,
       i2p_sam: i2p,
-      i2p_accept_incoming: false,
+      i2p_accept_incoming:
+        i2p !== null && prefs.i2pAcceptIncoming && config.max_inbound > 0,
       cjdns_reachable: false,
       no_discover: false,
       external_ip: externalEndpoints,
@@ -169,31 +174,36 @@ export async function resolveNetworking(
   prefs: Store,
 ) {
   validateNetworkSettings(config, prefs)
-  const torAddress = await sdk.host
-    .getBridgeAddress(effects, {
-      packageId: 'tor',
-      hostId: socksHostId,
-      internalPort: socksPort,
-      fallbackPort: socksPort,
-    })
-    .const()
+  const bridgeIp = await sdk.getOsIp(effects)
+  const bridgeHost = isIP(bridgeIp) === 6 ? `[${bridgeIp}]` : bridgeIp
+  // rbitcoin accepts numeric proxy and SAM sockets. Compare the mapped address
+  // so a Tor binding on the fallback port does not cause a restart.
+  const numericAddress = (address: string) =>
+    address.replace(/^startos\.internal:/, `${bridgeHost}:`)
+  const torAddress = await utils.Watchable.combine(
+    effects,
+    [
+      sdk.host.getBridgeAddress(effects, {
+        packageId: 'tor',
+        hostId: socksHostId,
+        internalPort: socksPort,
+        fallbackPort: socksPort,
+      }),
+    ],
+    ([address]) => numericAddress(address),
+  ).const()
   const samAddress =
     prefs.outgoingRouting === 'standard' && prefs.i2pEnabled
       ? await utils.Watchable.combine(
           effects,
           [
-            sdk.getStatus(effects, { packageId: 'i2pd' }),
             sdk.host.getBridgeAddress(effects, {
               packageId: 'i2pd',
               hostId: samHostId,
               internalPort: samPort,
             }),
           ],
-          ([status, address]) =>
-            status?.desired.main === 'running' &&
-            status.health.i2pd?.result === 'success'
-              ? address
-              : null,
+          ([address]) => (address === null ? null : numericAddress(address)),
         ).const()
       : null
   const incoming = prefs.acceptIncomingPeers && config.max_inbound > 0
@@ -210,6 +220,6 @@ export async function resolveNetworking(
       incoming,
     ),
     incoming,
-    i2pAvailable: samAddress !== null,
+    hasSamBinding: samAddress !== null,
   }
 }

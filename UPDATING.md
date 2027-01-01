@@ -9,10 +9,11 @@
    digest with `docker buildx imagetools inspect`. Verify image revision/version labels,
    UID, working directory, entrypoint, and data layout. Run only `--help` and `--version`
    under `--network none` when chain synchronization is outside the testing scope.
-3. Update the immutable upstream `FROM` reference in `Dockerfile` and the
-   upstream part of `version` in `startos/versions/current.ts`. Keep one version file
-   unless the current version contains a real migration. Write localized release notes.
-   Verify direct and onion P2P announcements, including non-default external ports.
+3. Use the published image pinned by digest as the first stage in `Dockerfile`.
+   Update `version` in `startos/versions/current.ts` to match the upstream release.
+   Verify direct, onion, and I2P P2P announcements, including non-default external
+   ports and the I2P port-0 destination. Check that Tor peer reporting follows
+   the listener reached, including ordinary-listener fallback.
 4. Compare upstream `NodeConfig::default`, `apply_kv`, `validate`, and its environment
    inventory with `startos/fileModels/`, actions, `utils.ts`, and interface ports. Preserve
    upstream defaults; separately justify any StartOS-specific override. Audit new APIs
