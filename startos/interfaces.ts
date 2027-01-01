@@ -104,6 +104,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
       // The unexported relay is reachable by services on the bridge.
       await host.bindPort(ports.peerOnionRelay, {
         protocol: null,
+        transport: 'tcp',
         preferredExternalPort: ports.peerOnionRelay,
         addSsl: null,
         secure: { ssl: false },
@@ -120,6 +121,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
           }
         : {
             protocol: null,
+            transport: 'tcp',
             preferredExternalPort: item.external,
             addSsl: item.tls
               ? { alpn: null, preferredExternalPort: 50006 }

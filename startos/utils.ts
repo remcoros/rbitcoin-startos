@@ -322,10 +322,13 @@ export async function validateConfig(next: NodeConfig): Promise<void> {
       i18n('Enter a valid secp256k1 secret as 64 hex characters.'),
     )
   for (const fee of [next.min_relay_tx_fee, next.block_min_tx_fee]) {
-    if (!/^(?:[0-9]+(?:\.[0-9]{1,8})?|\.[0-9]{1,8})$/.test(fee))
+    if (
+      !/^(?:[0-9]+(?:\.[0-9]{1,8})?|\.[0-9]{1,8})$/.test(fee) ||
+      Number(feeToSatVb(fee)) > maxFeeSatVb
+    )
       throw new Error(
         i18n(
-          'Fees must be nonnegative BTC per kvB with at most eight decimal places.',
+          'Fees must be between 0 and 21 million BTC per kvB with at most eight decimal places.',
         ),
       )
   }
@@ -432,6 +435,8 @@ export function mibToBytes(value: number): number {
     throw new Error(i18n('Enter a cache size in whole bytes.'))
   return bytes
 }
+
+export const maxFeeSatVb = 2_100_000_000_000
 
 export function feeToSatVb(value: string): string {
   const [whole, fraction = ''] = value.split('.')

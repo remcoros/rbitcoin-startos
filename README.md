@@ -52,7 +52,7 @@ shared with dependent services.
 
 | Volume | Container mount | Contents |
 | --- | --- | --- |
-| `main` | `/data` | `datadir/`: archive, indexes, mempool, peer records, RPC secrets, optional API log and AS map |
+| `main` | `/data` | `datadir/`: archive, indexes, mempool, peer records, RPC secrets, I2P identity, optional API log and AS map |
 | `startos` | Unmounted | `rbitcoin.conf` and `store.json`, protected by a mode `0700` volume root |
 | `public` | Unmounted | Owner-only HTTP Basic RPC `.cookie` and the `prune` flag for dependents |
 
@@ -116,17 +116,15 @@ application. Tor and I2P are optional, dynamically activated networking dependen
   without Tor. The stable SDK bridge fallback keeps proxy routing configured while
   Tor is absent; a failed Tor connection never becomes a direct fallback.
 - `i2pd` supplies its bridge-only SAM endpoint when I2P is enabled in Standard mode.
-  The package waits for the router's `i2pd` health check before configuring SAM.
-  The saved I2P preference is retained while Through Tor is selected.
+  The Peers check reports if the router is unavailable. Through Tor retains the
+  saved I2P settings and pauses I2P connections.
 
-A dependency declaration reports requirements; it is not a startup gate. When I2P
-is unavailable, the generated runtime config temporarily excludes I2P from the
-selected networks. It never expands a restriction: an I2P-only selection (or only
-manual I2P peers) waits before launching the node. Otherwise permitted connections
-can continue. A change to the effective SAM address/readiness restarts the node
-once to apply or remove I2P. Status changes that leave the effective address
-unchanged do not restart it. Upstream SAM setup can still stall if a ready router
-stops answering its handshake; the package does not patch that behavior.
+If the SAM binding is absent, the generated configuration removes I2P from the
+selected networks. An I2P-only selection or a list of only I2P peers waits for the
+binding before launching the node. Other permitted connections can continue.
+A change to the assigned SAM address restarts the node to apply the new
+configuration. With the binding in place, rbitcoin reconnects to the router in
+the background after an outage.
 
 ## Network Access and Interfaces
 
@@ -177,15 +175,23 @@ The runtime config passes enabled plaintext public IPv4, IPv6, and Tor
 endpoints with their actual ports as `external_ip`. Changes to that list
 restart rbitcoin. Eligible direct peers receive a public IP announcement, and
 eligible peers reaching the marked listener receive only an onion announcement.
-Any service connecting to bridge port 18355 takes the same path and reaches
-rbitcoin with a loopback source. `getpeerinfo` reports that TCP source as `ipv4`
-and shows `127.0.0.1:18354` in `addrbind`.
+`getpeerinfo` reports `network=onion` for inbound peers on the marked
+listener. `addr` shows the relay's loopback TCP source and ephemeral port,
+and `addrbind` shows `127.0.0.1:18354`. A bridge service that connects to
+port 18355 reaches the same listener and receives the same network label.
 
 New installs default to **Through Tor** so rbitcoin can broadcast local
-transactions to known IP peers. Standard routing requires an onion peer for
-local broadcasts, and the default Testnet5 peer list contains no onion addresses.
+transactions to known IP peers. With Standard routing, private broadcast needs
+a known onion peer or, when I2P is enabled, a known I2P peer. The default Testnet5
+peer list contains only DNS names for IP peers.
 
 Standard routing uses direct IP connections and the Tor service for onion peers.
+With I2P enabled, **Accept incoming I2P connections** gives the node a persistent
+I2P destination and requires a positive incoming peer limit. It works with incoming
+IP and Tor connections disabled and uses the existing SAM binding. Once active,
+the address appears in `getnetworkinfo.localaddresses` with port `0`.
+Use `:0` for manual I2P peers.
+
 Through Tor sets the general SOCKS proxy as well, preserving SOCKS credential
 randomization and routing hostname resolution through the proxy. It disables I2P.
 Testnet5 has no upstream seeds. The package starts with two public Testnet5
@@ -246,7 +252,7 @@ substantial work.
 | --- | --- |
 | `indexes` | Address history, compact block filters, then Silent Payment tweaks with a conditional output threshold. With pruning, upstream refuses to enable tweaks if the index does not cover the data already pruned. Disabling tweaks while pruning may prevent re-enabling them later. Each index uses additional storage and may backfill after synchronization. |
 | `storage` | Witness pruning, a conditional cache-size threshold in MiB (encoded input-record bytes, excluding memory overhead), HDD scheduling, and the disk I/O backend. Automatic I/O leaves `RBITCOIN_IO` unset. Pruning and cache fields include help descriptions. Pruning warns before selection; its Disabled option is unavailable after a prune marker exists. With tweaks enabled, upstream refuses pruning if the index does not cover the blocks that would be removed. |
-| `peers` | Peer Settings for outgoing routing, I2P, and incoming P2P. |
+| `peers` | Peer Settings for outgoing routing and separate IP/Tor and I2P incoming controls. |
 | `peers-advanced` | Automatic peer networks, manual sync/follow peers, and separate incoming/outgoing connection limits. At least one manual Testnet5 peer is required. Saved peers may also be used during initial sync. |
 | `mempool` | Weight budget, expiry, persistence, blocks-only mode, and minimum relay fee. The UI uses MWU, hours, and sat/vB; the relay fee defaults to 0.1 sat/vB. Configuration retains upstream units. |
 | `permissions` | IP/CIDR permission grants for specific peers. An empty list means no grants. |
@@ -279,8 +285,9 @@ condition. Optional client APIs do not force credential setup when they are disa
 
 ## Recovery
 
-**Resync from scratch** schedules a reset and stops the service. Settings and RPC
-credentials remain; choose settings before starting again. At the next start,
+**Resync from scratch** schedules a reset and stops the service. Settings, RPC
+credentials, and the I2P destination remain. Choose settings before starting
+again. At the next start,
 the package deletes the chain, indexes, peers, mempool and API log before
 launching the node. Disk space is reclaimed then. The service logs report when
 removal starts, repeat while it is in progress, and report when it completes. If
@@ -319,7 +326,7 @@ use the health listener, which upstream starts before opening the store.
   It polls every 30 seconds normally and every five seconds when starting or
   failing. Missing required Tor and unavailable optional I2P receive explanations.
 - `peer-routing`: an internal, hidden startup gate for I2P-only configurations
-  without a usable router. The visible Peers check explains the wait.
+  without a SAM binding. The visible Peers check explains the wait.
 - `synchronization` appears as **Readiness**. After `/readyz` succeeds, the check
   verifies block 0 over the Unix RPC socket. It fails if the genesis is unavailable
   or wrong. During sync and indexing it reports progress when available. The
@@ -350,8 +357,8 @@ the stored blocks, the check falls back to **Syncing...**.
 
 ## Backups and Restore
 
-Backups preserve settings, RPC credentials, peer records, and the persisted
-mempool. StartOS stops the service during backup and syncs `main` and `startos`
+Backups preserve settings, RPC credentials, the I2P destination, peer records,
+and the persisted mempool. StartOS stops the service during backup and syncs `main` and `startos`
 incrementally. The current backup omits `main/datadir/store/`, which holds the
 chain, chainstate, and indexes. The next backup on the same target removes any
 older copy of the store from that target's current backup. StartOS restores
@@ -376,11 +383,14 @@ operator choice.
 - Optional APIs and indexes are initially disabled. There is no graphical wallet or
   block explorer frontend, no wallet/private-key RPC, and no complete Bitcoin Core RPC
   compatibility claim.
-- Native Tor control/publication and inbound I2P forwarding are not offered: upstream
-  forwards to the router's loopback, which does not reach this separate container.
-  Use the StartOS Tor service and managed outgoing connections.
-  Manual peers support local IBD sources but are not persistent additive peers
-  alongside normal discovery. The package does not change upstream validation.
+- Electrum and Esplora each apply upstream's limit of 16 simultaneous connections
+  per source. Clients behind the same NAT or non-loopback forwarder can share
+  that limit.
+- Publish Tor addresses through the StartOS Tor service. Native I2P reception
+  serves Bitcoin peer connections. Electrum and Esplora use their StartOS
+  interfaces.
+- Manual peers supply the regular outbound targets during initial sync and
+  normal operation. Private broadcast can also use peers learned by the node.
 - Arbitrary paths/listener ports, shell notification commands, host suspend inhibition,
   timed process exit, smoke/test flags, mock time, activation overrides, and destructive
   sticky rebuild environment flags are not exposed as actions. They are deployment

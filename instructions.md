@@ -61,21 +61,28 @@ Use **Peer Settings** to choose how rbitcoin connects:
   service when it is installed and running. Direct peers can see your outbound IP.
 - **Through Tor** routes IPv4, IPv6, and onion peer connections through Tor,
   including manually specified peers. If Tor is unavailable, connections wait;
-  there is no direct fallback. This setting does not change incoming access.
-- **I2P connections** adds outgoing I2P peers in Standard mode. Install and start
-  the I2P service; rbitcoin configures the connection automatically. I2P starts
-  disabled. Its preference is kept while using Through Tor. Activating or
-  restoring I2P may restart rbitcoin. Incoming I2P is not supported.
-- **Accept incoming peer connections** lets other nodes reach yours. Enable a
+  there is no direct fallback. Incoming IP and Tor settings still apply.
+- **I2P connections** enables I2P in Standard mode. Install and start the I2P
+  service. rbitcoin configures the connection automatically and retries in the
+  background after router outages. Through Tor pauses I2P and keeps your
+  settings. Before switching to Through Tor, deselect **I2P** under **Automatic
+  peer networks** and replace any manual I2P peers with other Testnet5 peers.
+- **Accept incoming I2P connections** gives your node a persistent I2P address.
+  Enable **I2P connections** and set **Maximum incoming peers** above zero.
+  Once the listener is ready, find its address under `localaddresses` in the
+  JSON-RPC response to `getnetworkinfo`. Share the address with `:0`.
+- **Accept incoming IP and Tor connections** lets other nodes reach yours. Enable a
   public IP in **Interfaces > P2P** and forward the port shown there on your
   gateway. rbitcoin advertises the enabled public IP and port to direct peers.
 - For incoming peers over Tor, install and start **Tor** 0.4.9.17:4 or later.
   Under **Interfaces > P2P**, use **Add Onion Service** in the **Tor** section.
-  Copy or remove the address from that same section.
+  Copy or remove the address from that same section. In `getpeerinfo`, incoming
+  peers on the dedicated Tor listener show `onion` as their network.
 
 The service starts with two public Testnet5 peers. In **Advanced Peer Settings**,
 keep at least one entry under **Manual peers**. Include the port, for example
 `192.168.1.10:18353`, and use Standard routing when connecting to a local node.
+Use the `.b32.i2p` address with `:0` for an I2P peer.
 
 The **Peers** health check stays visible while syncing. During initial sync it
 shows outgoing sync peers; afterward it shows incoming and outgoing counts. A
@@ -84,15 +91,17 @@ to connect after startup. If it reports no outgoing peers, review **Manual peers
 IBD peer reporting needs log level **info**, **debug**, or **trace**. Other levels
 disable that reporting until initial sync finishes; networking keeps running.
 A clock on an API check means that API is waiting for the node to finish starting
-or syncing. **Readiness** shows a spinner and progress while syncing. I2P-only
-settings wait for I2P rather than switching to another network.
+or syncing. **Readiness** shows sync progress even when an API is already
+listening. I2P-only settings wait for the SAM binding. Once that binding exists,
+rbitcoin handles router outages without switching to another network.
 
 Use **API limits** for advanced client limits. Electrum and Esplora can reject
 large address history requests when the transaction or output count exceeds
 the limit. If a request you need exceeds it, raise **Unpaged history limit**.
 Larger requests can use more memory. **Queue history queries above** makes
 history requests run one at a time when they exceed the threshold for
-transactions or outputs processed.
+transactions or outputs processed. Electrum and Esplora each allow 16 simultaneous
+connections per source. Clients sharing one IP can share that limit.
 
 Fees use sat/vB and the witness cache uses MiB. Saving settings restarts a running
 node. API call logging includes wallet requests and has no size limit.
@@ -113,8 +122,8 @@ check shows rebuild progress when available. Address history must be enabled to
 rebuild it. The node and wallet APIs may be unavailable while rebuilding.
 
 Use **Resync from scratch** as a last resort. It stops the service and schedules
-deletion of its chain data, indexes, peer list, mempool, and API log. Settings and
-RPC credentials remain. Choose pruning and index settings before starting the
+deletion of its chain data, indexes, peer list, mempool, and API log. Settings,
+RPC credentials, and the I2P address remain. Choose pruning and index settings before starting the
 service again. The data is deleted and disk space reclaimed at the next start,
 before the new sync begins. Check the service logs for removal progress; deleting
 the old data can take time. If stopping cannot be confirmed, the reset may still
@@ -141,14 +150,13 @@ data cached in RAM. Memory overhead is extra. Higher values can reduce disk read
 0 disables the RAM cache while
 keeping recent data on disk. If the node cannot start after changing these settings, check its logs.
 
-The package does not provide a wallet, a full Bitcoin Core RPC clone, a Tor/I2P router,
-or native Tor-control/inbound-I2P forwarding. Tor and I2P are separate services;
-there are no custom proxy or SAM endpoint fields. Through Tor configures supported
-peer connections, not an OS-level firewall against advanced administrative RPC
-commands. Peer permission grants refer to the address the node
-actually sees, which may be a gateway/proxy address for forwarded connections.
+Tor and I2P are separate services. Use their StartOS settings for Tor and SAM.
+Through Tor applies to peer connections configured through StartOS. Advanced
+administrative RPC commands can open other connections. Peer permission grants
+refer to the address the node sees, which may be the gateway or proxy for a
+forwarded connection.
 
-Backups preserve your settings and RPC credentials. When you restore a backup
+Backups preserve your settings, RPC credentials, and I2P address. When you restore a backup
 made by this version onto an empty data volume, rbitcoin downloads and validates
 the chain and rebuilds the indexes you enabled. Allow time and disk space for
 initial synchronization. If you restore onto an existing pruned store, pruning
