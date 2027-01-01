@@ -36,7 +36,7 @@ export const advancedPeers = sdk.Action.withInput(
         {
           name: i18n('Manual peers'),
           description: i18n(
-            'Enter Testnet5 peers with their ports. Keep at least one peer so the node can connect. Use Standard routing for local peers.',
+            'Enter Testnet5 peers with their ports. Use :0 for I2P peers. Keep at least one peer so the node can connect. Use Standard routing for local peers.',
           ),
           default: bootstrapPeers,
         },

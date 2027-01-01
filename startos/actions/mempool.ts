@@ -2,7 +2,7 @@ import { NodeConfig } from '../fileModels/rbitcoin.conf'
 import { sdk } from '../sdk'
 import { i18n } from '../i18n'
 import { nodeConfig } from '../fileModels/rbitcoin.conf'
-import { feeToInput, feeFromSatVb, validateConfig } from '../utils'
+import { feeToInput, feeFromSatVb, maxFeeSatVb, validateConfig } from '../utils'
 
 const { InputSpec, Value } = sdk
 export const mempool = sdk.Action.withInput(
@@ -43,6 +43,7 @@ export const mempool = sdk.Action.withInput(
       name: i18n('Minimum relay fee'),
       units: 'sat/vB',
       min: 0,
+      max: maxFeeSatVb,
       step: 0.001,
       integer: false,
       required: true,

@@ -5,7 +5,8 @@
    `startos/utils.ts`. Read the operator configuration, schema and upgrade notes,
    and compatibility notes at the image's exact source revision. If a nightly is
    needed, use a dated tag and pin its multi-platform digest. Preserve the data
-   directory on an incompatible upgrade.
+   directory on an incompatible upgrade. Record any same-schema downgrade
+   restrictions, including changes to pruned stores or index formats.
 2. Verify the release tag exists for `ghcr.io/rbitcoin-org/rbitcoin` with
    `docker manifest inspect`, check Linux amd64 and arm64, and resolve the multi-platform
    digest with `docker buildx imagetools inspect`. Verify image revision/version labels,
@@ -15,6 +16,7 @@
    upstream part of `version` in `startos/versions/current.ts`. Keep one version file
    unless the current version contains a real migration. Write localized release notes.
    Verify direct and onion P2P announcements, including non-default external ports.
+   For native I2P changes, verify the saved destination and router recovery.
 4. Compare upstream `NodeConfig::default`, `apply_kv`, `validate`, and its environment
    inventory with `startos/fileModels/`, actions, `utils.ts`, and interface ports. Preserve
    upstream defaults; separately justify any StartOS-specific override. Audit new APIs

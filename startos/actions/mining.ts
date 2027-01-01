@@ -5,7 +5,7 @@ import {
 } from '../fileModels/rbitcoin.conf'
 import { sdk } from '../sdk'
 import { i18n } from '../i18n'
-import { feeToInput, feeFromSatVb, validateConfig } from '../utils'
+import { feeToInput, feeFromSatVb, maxFeeSatVb, validateConfig } from '../utils'
 
 const { InputSpec, Value, Variants } = sdk
 export const mining = sdk.Action.withInput(
@@ -29,6 +29,7 @@ export const mining = sdk.Action.withInput(
         name: i18n('Minimum template fee'),
         units: 'sat/vB',
         min: 0,
+        max: maxFeeSatVb,
         step: 0.001,
         integer: false,
         required: true,
