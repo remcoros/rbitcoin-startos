@@ -36,7 +36,9 @@ services can use the RPC cookie once the **JSON-RPC** health check passes.
 Use **Electrum** for compatible wallets. Use a `tcp://` address for plaintext or an
 `ssl://` address for the StartOS TLS connection. Wallet address history needs the
 address-history index. **Esplora** is a REST API for compatible clients, without a
-bundled block explorer website.
+bundled block explorer website. During initial sync, both wait for the chain to
+reach the minimum required work and for the address-history index to catch up if
+you enabled it.
 
 The **Health** interface provides `/healthz`, `/readyz`, and `/progress`.
 Enable metrics in **Client APIs** to add Prometheus `/metrics`. Esplora,
@@ -98,9 +100,15 @@ A clock on an API check means that API is waiting for the node to finish startin
 or syncing. **Readiness** shows a spinner and progress while syncing. I2P-only
 settings wait for I2P rather than switching to another network.
 
-Use **API limits** for advanced client limits. Fees use sat/vB; the witness cache
-uses MiB. Saving settings restarts a running node. API call logging includes wallet
-requests and has no size limit.
+Use **API limits** for advanced client limits. Electrum and Esplora can reject
+large address history requests when the transaction or output count exceeds
+the limit. If a request you need exceeds it, raise **Unpaged history limit**.
+Larger requests can use more memory. **Queue history queries above** makes
+history requests run one at a time when they exceed the threshold for
+transactions or outputs processed.
+
+Fees use sat/vB and the witness cache uses MiB. Saving settings restarts a running
+node. API call logging includes wallet requests and has no size limit.
 
 If you publish P2P through a tunnel to keep your home IP private, route the node's
 outbound connections through that tunnel too, or choose Through Tor. Otherwise
